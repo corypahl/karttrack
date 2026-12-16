@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "karttrack-data",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "9b2e35fd-8d65-4836-9447-8b44befe112a",
       "migrations_dir": "migrations"
     }
   ],

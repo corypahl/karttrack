@@ -11,8 +11,8 @@ React + Vite, Hono and Cloudflare Workers with D1. Replacement for https://kartt
 Node 22+, npm install, npm run check. For the local D1 database run `npx wrangler d1 migrations apply karttrack-data --local`, then `npm run dev:worker`. Admin deliberately denies access without valid Access config/token. Local Vite proxy may serve the shell but cannot access admin APIs.
 
 ## Cloudflare setup (operator required)
-1. Create `karttrack-data` with `npx wrangler d1 create karttrack-data`; replace the all-zero database ID in wrangler.jsonc with its actual ID.
-2. Apply migrations with `npx wrangler d1 migrations apply karttrack-data --remote` after verifying account and database.
+1. The `karttrack-data` database ID is configured in `wrangler.jsonc`; verify it belongs to the intended Cloudflare account.
+2. After this repository's main branch and the shared workflow target are merged, use `corypahl/workflows` → Actions → Apply D1 Migrations → `karttrack` → `APPLY`. Verify the database and account before running. Do not run remote migrations during build or CI.
 3. Create a Worker custom domain `karttrack.corypahl.dev`; connect Cloudflare Workers Builds to main with build `npm run build` and deploy `npx wrangler deploy`. Workers.dev and preview URLs are disabled.
 4. Configure Cloudflare Access with Google identity provider and exact Gmail addresses, covering /admin and /admin/* plus /api/admin and /api/admin/* on the custom domain. Use the same Access application AUD for both path groups (or adjust verification explicitly).
 5. Set ACCESS_ISSUER (https://TEAM.cloudflareaccess.com), ACCESS_AUD and GMAIL_ALLOWLIST (comma separated) in Worker environment/secrets. Do not commit email addresses. Verify anonymous access is denied and allowed identities can publish updates. Admin mutation requests require same-origin Origin header.
