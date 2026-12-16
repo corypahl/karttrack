@@ -4,8 +4,8 @@ React + Vite, Hono and Cloudflare Workers with D1. Replacement for https://kartt
 ## Foundation
 - Public home and native list/calendar schedule; historical 2026 schedule import.
 - Admin schedule create/edit/cancel with audit records and verified Cloudflare Access JWT + explicit email allowlist.
-- Results schema and pure scoring helper only. Race results and content migration are not complete; legacy links are temporary and must be removed before domain cutover.
-- No Google Sheets runtime dependency; historical results will be imported after scoring rules and source totals are validated.
+- Native results and class-based scoring management; historical data import and publication require operator review. Other content migration remains incomplete; legacy links are temporary.
+- No Google Sheets runtime dependency. See [results import and scoring](docs/results.md).
 
 ## Local
 Node 22+, npm install, npm run check. For the local D1 database run `npx wrangler d1 migrations apply karttrack-data --local`, then `npm run dev:worker`. Admin deliberately denies access without valid Access config/token. Local Vite proxy may serve the shell but cannot access admin APIs.
