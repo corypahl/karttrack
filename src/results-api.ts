@@ -1,8 +1,9 @@
 import type { Hono } from "hono";
+import { parseGrid, validYear } from "./results-input";
 import type { Bindings } from "./worker";
-import { standings,parseScore,type Group,type Round,type Entry,type Cell } from "./scoring";
+import { standings,type Group,type Round,type Entry,type Cell } from "./scoring";
 type App=Hono<{Bindings:Bindings;Variables:{email:string}}>;
-const yearOK=(v:unknown):v is number=>typeof v==="number"&&Number.isInteger(v)&&v>=2000&&v<=2099;
+const yearOK=validYear;
 const labelOK=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=120;
 const groupSql="SELECT sc.year,sc.class_id,c.name,sc.scores_counted,sc.published,sc.historical FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.scores_counted IS NOT NULL";
 export function registerResults(app:App){
@@ -21,9 +22,9 @@ export function registerResults(app:App){
       const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?"+(admin?"":" AND sc.published=1")).bind(year,classId).first<Group>();
       if(!group)return c.json({error:"Results not found"},404);
       const [rounds,entries,cells]=await Promise.all([
-        db.prepare("SELECT id,ordinal,label FROM scoring_rounds WHERE year=? AND class_id=? ORDER BY ordinal").bind(year,classId).all<Round>(),
-        db.prepare("SELECT e.id,d.name,e.kart_number,e.source_row,e.published_total,e.published_total_raw FROM season_entries e JOIN drivers d ON d.id=e.driver_id WHERE e.year=? AND e.class_id=?").bind(year,classId).all<Entry>(),
-        db.prepare("SELECT s.round_id,s.entry_id,s.points,s.raw FROM scoring_cells s JOIN scoring_rounds r ON r.id=s.round_id JOIN season_entries e ON e.id=s.entry_id AND e.year=r.year AND e.class_id=r.class_id WHERE r.year=? AND r.class_id=?").bind(year,classId).all<Cell>()
+        db.prepare("SELECT r.id,r.ordinal,CASE WHEN r.event_id IS NOT NULL AND sc.historical=0 THEN e.date ELSE r.label END AS label,r.event_id FROM scoring_rounds r JOIN season_classes sc ON sc.year=r.year AND sc.class_id=r.class_id LEFT JOIN events e ON e.id=r.event_id WHERE r.year=? AND r.class_id=? ORDER BY CASE WHEN sc.historical=0 THEN e.date END,r.ordinal").bind(year,classId).all<Round>(),
+        db.prepare("SELECT e.id,e.driver_id,COALESCE(e.source_name,d.name) AS name,e.kart_number,e.source_row,e.published_total,e.published_total_raw FROM season_entries e JOIN drivers d ON d.id=e.driver_id WHERE e.year=? AND e.class_id=?").bind(year,classId).all<Entry>(),
+        db.prepare("SELECT s.round_id,s.entry_id,s.points,s.raw FROM race_results s JOIN scoring_rounds r ON r.id=s.round_id JOIN season_entries e ON e.id=s.entry_id AND e.year=r.year AND e.class_id=r.class_id WHERE r.year=? AND r.class_id=?").bind(year,classId).all<Cell>()
       ]);
       return c.json({group,rounds:rounds.results,entries:standings(entries.results,rounds.results,cells.results,group.scores_counted,!!group.historical)});
     });
@@ -44,41 +45,98 @@ export function registerResults(app:App){
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
-    if(group.historical&&group.scores_counted!==x.count)return c.json({error:"Historical scoring rules are locked"},409);
+    if((group.historical||group.published)&&group.scores_counted!==x.count)return c.json({error:"Historical scoring rules are locked"},409);
     await db.batch([db.prepare("UPDATE season_classes SET scores_counted=?,published=? WHERE year=? AND class_id=?").bind(x.count,x.published?1:0,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.settings",year+":"+id)]);
     return c.json({ok:true});
   });
-  app.post("/api/admin/results/:year/:classId/:kind",async c=>{
-    const year=Number(c.req.param("year")),id=c.req.param("classId"),kind=c.req.param("kind"),x=await c.req.json().catch(()=>null),db=c.env.DB;
-    if(!yearOK(year)||!x||!["entries","rounds"].includes(kind))return c.json({error:"Invalid request"},400);
-    if(!db)return c.json({error:"Database not configured"},503);
-    const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
-    if(!group)return c.json({error:"Class not found"},404);
-    if(group.historical)return c.json({error:"Historical records are read-only"},409);
-    const key=crypto.randomUUID(),audit=db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring."+kind+".create",key);
-    if(kind==="entries"){
-      if(!labelOK(x.name)||typeof x.kart_number!=="string"||x.kart_number.trim().length>30)return c.json({error:"Invalid driver"},400);
-      await db.batch([db.prepare("INSERT INTO drivers(id,name) VALUES(?,?)").bind(key,x.name.trim()),db.prepare("INSERT INTO season_entries(id,year,class_id,driver_id,kart_number) VALUES(?,?,?,?,?)").bind(key,year,id,key,x.kart_number.trim()),audit]);
-    }else{
-      if(!labelOK(x.label)||!Number.isInteger(x.ordinal)||x.ordinal<1||x.ordinal>100)return c.json({error:"Invalid round"},400);
-      if(await db.prepare("SELECT id FROM scoring_rounds WHERE year=? AND class_id=? AND ordinal=?").bind(year,id,x.ordinal).first())return c.json({error:"Round already exists"},409);
-      await db.batch([db.prepare("INSERT INTO scoring_rounds(id,year,class_id,ordinal,label) VALUES(?,?,?,?,?)").bind(key,year,id,x.ordinal,x.label.trim()),audit]);
-    }
-    return c.json({id:key},201);
+  app.get("/api/admin/drivers",async c=>{
+    const db=c.env.DB;if(!db)return c.json({error:"Database not configured"},503);
+    const rows=await db.prepare("SELECT d.id,d.name,COUNT(e.id) AS entries,MAX(e.year) AS last_year FROM drivers d LEFT JOIN season_entries e ON e.driver_id=d.id GROUP BY d.id ORDER BY d.name COLLATE NOCASE").all<{id:string;name:string;entries:number;last_year:number|null}>();
+    const aliases=await db.prepare("SELECT driver_id,alias FROM driver_aliases ORDER BY alias").all<{driver_id:string;alias:string}>();
+    return c.json(rows.results.map(d=>({...d,aliases:aliases.results.filter(a=>a.driver_id===d.id).map(a=>a.alias)})));
   });
-  app.put("/api/admin/results/:year/:classId/score",async c=>{
+  app.post("/api/admin/results/start-season",async c=>{
+    const x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!x||!yearOK(x.year)||!yearOK(x.from)||x.year<=x.from||typeof x.copy_drivers!=="boolean")return c.json({error:"Invalid season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? LIMIT 1").bind(x.year).first())return c.json({error:"Season already started"},409);
+    if(!await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND scores_counted IS NOT NULL LIMIT 1").bind(x.from).first())return c.json({error:"No classes in previous season"},400);
+    const stmts=[db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(x.year),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted) SELECT ?,class_id,scores_counted FROM season_classes WHERE year=? AND scores_counted IS NOT NULL").bind(x.year,x.from)];
+    if(x.copy_drivers)stmts.push(db.prepare("INSERT INTO season_entries(id,year,class_id,driver_id,kart_number) SELECT lower(hex(randomblob(16))),?,e.class_id,e.driver_id,e.kart_number FROM season_entries e JOIN season_classes sc ON sc.year=e.year AND sc.class_id=e.class_id WHERE e.year=? AND sc.scores_counted IS NOT NULL").bind(x.year,x.from));
+    stmts.push(db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.season.start",String(x.year)));
+    await db.batch(stmts);return c.json({ok:true});
+  });
+  app.post("/api/admin/results/:year/:classId/entries",async c=>{
     const year=Number(c.req.param("year")),id=c.req.param("classId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
-    if(!yearOK(year)||!x||typeof x.round_id!=="string"||typeof x.entry_id!=="string")return c.json({error:"Invalid request"},400);
-    const score=x.value===null?null:parseScore(x.value);
-    if(x.value!==null&&!score)return c.json({error:"Invalid score"},400);
+    if(!yearOK(year)||!x||typeof x.kart_number!=="string"||x.kart_number.trim().length>30)return c.json({error:"Invalid driver or kart number"},400);
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
     if(group.historical)return c.json({error:"Historical records are read-only"},409);
-    const valid=await db.prepare("SELECT r.id FROM scoring_rounds r JOIN season_entries e ON e.year=r.year AND e.class_id=r.class_id WHERE r.id=? AND e.id=? AND r.year=? AND r.class_id=?").bind(x.round_id,x.entry_id,year,id).first();
-    if(!valid)return c.json({error:"Invalid round or entry"},400);
-    const stmt=score?db.prepare("INSERT INTO scoring_cells(round_id,entry_id,points,raw) VALUES(?,?,?,?) ON CONFLICT(round_id,entry_id) DO UPDATE SET points=excluded.points,raw=excluded.raw").bind(x.round_id,x.entry_id,score.points,score.raw):db.prepare("DELETE FROM scoring_cells WHERE round_id=? AND entry_id=?").bind(x.round_id,x.entry_id);
-    await db.batch([stmt,db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.score.update",x.round_id+":"+x.entry_id)]);
+    const eid=crypto.randomUUID();let driverId:string;
+    const stmts:ReturnType<typeof db.prepare>[]=[];
+    if(typeof x.driver_id==="string"&&x.driver_id){
+      const driver=await db.prepare("SELECT id FROM drivers WHERE id=?").bind(x.driver_id).first<{id:string}>();
+      if(!driver)return c.json({error:"Driver not found"},404);
+      driverId=driver.id;
+    }else{
+      if(!labelOK(x.name))return c.json({error:"Enter a driver name"},400);
+      const name=x.name.trim().replace(/\s+/g," ");
+      const duplicate=await db.prepare("SELECT id FROM drivers WHERE lower(name)=lower(?) UNION SELECT driver_id FROM driver_aliases WHERE lower(alias)=lower(?) LIMIT 1").bind(name,name).first();
+      if(duplicate&&x.confirm_duplicate!==true)return c.json({error:"A driver with this name already exists. Select the existing driver or confirm this is a different person."},409);
+      driverId=crypto.randomUUID();stmts.push(db.prepare("INSERT INTO drivers(id,name) VALUES(?,?)").bind(driverId,name));
+    }
+    if(await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=? AND driver_id=?").bind(year,id,driverId).first())return c.json({error:"This driver is already in the class"},409);
+    stmts.push(db.prepare("INSERT INTO season_entries(id,year,class_id,driver_id,kart_number) VALUES(?,?,?,?,?)").bind(eid,year,id,driverId,x.kart_number.trim()),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.entry.create",eid));
+    await db.batch(stmts);return c.json({id:eid},201);
+  });
+  app.put("/api/admin/results/:year/:classId/entries/:entryId/kart",async c=>{
+    const year=Number(c.req.param("year")),id=c.req.param("classId"),entry=c.req.param("entryId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!yearOK(year)||!x||typeof x.kart_number!=="string"||x.kart_number.trim().length>30)return c.json({error:"Invalid kart number"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const match=await db.prepare("SELECT e.id FROM season_entries e JOIN season_classes sc ON sc.year=e.year AND sc.class_id=e.class_id WHERE e.id=? AND e.year=? AND e.class_id=? AND sc.historical=0").bind(entry,year,id).first();
+    if(!match)return c.json({error:"Editable entry not found"},404);
+    await db.batch([db.prepare("UPDATE season_entries SET kart_number=? WHERE id=?").bind(x.kart_number.trim(),entry),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.entry.kart",entry)]);
+    return c.json({ok:true});
+  });
+  app.put("/api/admin/results/:year/:classId/grid",async c=>{
+    const year=Number(c.req.param("year")),id=c.req.param("classId"),x=parseGrid(await c.req.json().catch(()=>null)),db=c.env.DB;
+    if(!yearOK(year)||!x)return c.json({error:"Invalid scores. Enter whole nonnegative points or a status such as DNF, DNS or DQ."},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
+    if(!group)return c.json({error:"Class not found"},404);
+    if(group.historical)return c.json({error:"Historical records are read-only"},409);
+    const roster=await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=?").bind(year,id).all<{id:string}>();
+    const ids=new Set(roster.results.map(e=>e.id));
+    if(x.changes.some(change=>!ids.has(change.entry_id)))return c.json({error:"A driver is not registered in this class"},400);
+    const events=await db.prepare("SELECT id,date FROM events WHERE substr(date,1,4)=? AND type='points' AND status='scheduled'").bind(String(year)).all<{id:string;date:string}>();
+    const dates=new Map(events.results.map(e=>[e.id,e.date]));
+    if(x.changes.some(change=>!dates.has(change.event_id)))return c.json({error:"Select a scheduled points race in this season"},400);
+    const rounds=await db.prepare("SELECT id,event_id FROM scoring_rounds WHERE year=? AND class_id=? AND event_id IS NOT NULL").bind(year,id).all<{id:string;event_id:string}>();
+    const byEvent=new Map(rounds.results.map(r=>[r.event_id,r.id]));
+    const stmts:ReturnType<typeof db.prepare>[]=[];
+    for(const event of new Set(x.changes.filter(v=>v.score!==null).map(v=>v.event_id))){
+      if(byEvent.has(event))continue;
+      const rid="event:"+event+":"+id;
+      byEvent.set(event,rid);
+      stmts.push(db.prepare("INSERT OR IGNORE INTO scoring_rounds(id,year,class_id,ordinal,label,event_id) SELECT ?,?,?,COALESCE(MAX(ordinal),0)+1,?,? FROM scoring_rounds WHERE year=? AND class_id=?").bind(rid,year,id,dates.get(event)!,event,year,id));
+    }
+    for(const change of x.changes){
+      const rid=byEvent.get(change.event_id);if(!rid)continue;
+      stmts.push(change.score?db.prepare("INSERT INTO race_results(round_id,entry_id,points,raw) VALUES(?,?,?,?) ON CONFLICT(round_id,entry_id) DO UPDATE SET points=excluded.points,raw=excluded.raw").bind(rid,change.entry_id,change.score.points,change.score.raw):db.prepare("DELETE FROM race_results WHERE round_id=? AND entry_id=?").bind(rid,change.entry_id));
+    }
+    stmts.push(db.prepare("UPDATE season_classes SET published=1 WHERE year=? AND class_id=? AND EXISTS(SELECT 1 FROM scoring_rounds r JOIN race_results rr ON rr.round_id=r.id WHERE r.year=? AND r.class_id=?)").bind(year,id,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.grid.publish",year+":"+id));
+    await db.batch(stmts);return c.json({ok:true});
+  });
+  app.post("/api/admin/drivers/merge",async c=>{
+    const db=c.env.DB,x=await c.req.json().catch(()=>null);
+    if(!x||typeof x.from!=="string"||typeof x.to!=="string"||x.from===x.to)return c.json({error:"Select two different drivers"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const from=await db.prepare("SELECT id,name FROM drivers WHERE id=?").bind(x.from).first<{id:string;name:string}>();
+    const to=await db.prepare("SELECT id FROM drivers WHERE id=?").bind(x.to).first();
+    if(!from||!to)return c.json({error:"Driver not found"},404);
+    if(await db.prepare("SELECT a.id FROM season_entries a JOIN season_entries b ON a.year=b.year AND a.class_id=b.class_id WHERE a.driver_id=? AND b.driver_id=? LIMIT 1").bind(x.from,x.to).first())return c.json({error:"Both drivers have entries in the same season and class. Resolve these manually before merging."},409);
+    await db.batch([db.prepare("INSERT OR IGNORE INTO driver_aliases(driver_id,alias) VALUES(?,?)").bind(x.to,from.name),db.prepare("INSERT OR IGNORE INTO driver_aliases(driver_id,alias) SELECT ?,alias FROM driver_aliases WHERE driver_id=?").bind(x.to,x.from),db.prepare("UPDATE season_entries SET source_name=CASE WHEN source_row IS NOT NULL THEN COALESCE(source_name,?) ELSE source_name END,driver_id=? WHERE driver_id=?").bind(from.name,x.to,x.from),db.prepare("DELETE FROM driver_aliases WHERE driver_id=?").bind(x.from),db.prepare("DELETE FROM drivers WHERE id=?").bind(x.from),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"driver.merge",x.from+":"+x.to)]);
     return c.json({ok:true});
   });
 }

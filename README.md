@@ -15,7 +15,7 @@ Node 22+, npm install, npm run check. For the local D1 database run `npx wrangle
 2. After this repository's main branch and the shared workflow target are merged, use `corypahl/workflows` → Actions → Apply D1 Migrations → `karttrack` → `APPLY`. Verify the database and account before running. Do not run remote migrations during build or CI.
 3. Create a Worker custom domain `karttrack.corypahl.dev`; connect Cloudflare Workers Builds to main with build `npm run build` and deploy `npx wrangler deploy`. Workers.dev and preview URLs are disabled.
 4. Configure Cloudflare Access with Google identity provider and exact Gmail addresses, covering /admin and /admin/* plus /api/admin and /api/admin/* on the custom domain. Use the same Access application AUD for both path groups (or adjust verification explicitly).
-5. Set ACCESS_ISSUER (https://TEAM.cloudflareaccess.com), ACCESS_AUD and GMAIL_ALLOWLIST (comma separated) in Worker environment/secrets. Do not commit email addresses. Verify anonymous access is denied and allowed identities can publish updates. Admin mutation requests require same-origin Origin header.
+5. Set ACCESS_ISSUER (https://TEAM.cloudflareaccess.com), ACCESS_AUD and ADMIN_ALLOWLIST (comma separated) in Worker environment/secrets. Do not commit email addresses. All listed addresses have full admin permissions. Replace any legacy GMAIL_ALLOWLIST value with ADMIN_ALLOWLIST before deploying this version; remove the old variable after verifying access. Verify anonymous access is denied and allowed identities can publish updates. Admin mutation requests require same-origin Origin header.
 6. Do not change karttrack.com DNS, registrar, existing spreadsheets or Bluehost until the new site is validated.
 
 ## Remaining
