@@ -1,0 +1,24 @@
+import {describe,expect,it} from "vitest";
+import {contentLinks,contentPath,mediaUrl} from "../src/content-routes";
+import manifest from "../src/legacy-assets.json";
+describe("native content migration",()=>{
+ it("maps all eight legacy page URLs to distinct native destinations",()=>{
+  expect(contentLinks).toHaveLength(8);
+  expect(new Set(contentLinks.map(p=>p.path)).size).toBe(8);
+  for(const p of contentLinks)expect(contentPath(p.legacy)).toBe(p.path);
+  expect(contentPath("/photo6.html")).toBe("/track/photos");
+  expect(contentPath("/track2.html")).toBe("/track/layout");
+ });
+ it("preserves all 81 original photos and their thumbnails",()=>{
+  expect(manifest.albums.flatMap(a=>a.photos)).toHaveLength(81);
+  for(const a of manifest.albums)for(const file of a.photos){
+   expect(manifest.paths).toContain("Photo/"+file);
+   expect(manifest.paths).toContain("Photo/Thumb/"+file);
+  }
+ });
+ it("uses local files after snapshot and encodes original paths while staging",()=>{
+  expect(mediaUrl("pdf/NKA parental consent form.pdf",true)).toBe("/legacy-media/pdf/NKA%20parental%20consent%20form.pdf");
+  expect(mediaUrl("images/track_layout1.gif",false)).toBe("https://karttrack.com/images/track_layout1.gif");
+  expect(()=>mediaUrl("../secrets",true)).toThrow();
+ });
+});

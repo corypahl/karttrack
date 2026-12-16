@@ -1,4 +1,6 @@
 import Results from "./Results";
+import {ContentPage} from "./ContentPages";
+import {contentPath} from "./content-routes";
 import {OwnerResults,type Session} from "./OwnerAdmin";
 import {CalendarAdmin,ClassesAdmin,ScoringAdmin} from "./AdminSettings";
 import { useEffect, useState } from "react";
@@ -56,13 +58,8 @@ function Home() {
   const upcoming=events.filter(e=>e.date>=today&&e.status==="scheduled").slice(0,3);
   return <><div className="hero"><p className="eyebrow">EAST LANSING • MICHIGAN</p><h1>Real racing for<br/>the whole family.</h1><p>Race. Practice. Compete. Experience kart racing at ELKT.</p><div className="controls"><a className="primary" href="/schedule">Race schedule →</a><a className="secondary" href="/results">Championship results</a></div></div><section><p className="eyebrow">AT THE TRACK</p><h2>Upcoming events</h2>{loading?<p>Loading…</p>:error?<p>{error}</p>:<EventList events={upcoming}/>}<a href="/schedule">View full schedule →</a><div className="cards">{[["/racing","Get racing","Classes, racing school and forms"],["/track","Visit the track","Layout and visitor information"],["/results","Race results","Championship standings and past seasons"]].map(([url,title,body])=><a key={url} href={url}><h3>{title} →</h3><p>{body}</p></a>)}</div></section></>;
 }
-function Legacy({path}:{path:string}) {
-  const content:Record<string,{title:string;body:string;links:string[][]}>={"/results":{title:"Race results",body:"Native results and historical standings are being migrated. Official results remain available on the existing site during development.",links:[["results.html","Official race results"]]},"/racing":{title:"Get racing",body:"Learn about racing classes, getting started and required forms.",links:[["class.html","Racing classes"],["school.html","Racing school"],["forms.html","Forms"],["motorcycles.html","Motorcycles"]]},"/track":{title:"Track information",body:"Explore the track layout and plan your visit.",links:[["track.html","Track layout"],["directions.html","Directions"],["photogallery.html","Photos"],["video.html","Videos"]]},"/contact":{title:"Contact",body:"For track or sponsorship inquiries, email info@karttrack.com.",links:[]}};
-  const item=content[path]; if(!item)return <section><h1>Page not found</h1><a href="/">Return home</a></section>;
-  return <section><h1>{item.title}</h1><p>{item.body}</p><div className="cards">{item.links.map(([url,label])=><a key={url} href={"https://karttrack.com/"+url}><h3>{label} ↗</h3><p>Existing website</p></a>)}</div>{path==="/contact"&&<a href="mailto:info@karttrack.com">Email ELKT</a>}</section>;
-}
 export default function App() {
-  const old:Record<string,string>={"/default.html":"/","/schedule.html":"/schedule","/results.html":"/results","/class.html":"/racing","/school.html":"/racing","/track.html":"/track","/directions.html":"/track","/contact.html":"/contact"};
-  const path=old[window.location.pathname]||window.location.pathname.replace(/\/$/,"")||"/";
-  return <><header><a className="brand" href="/"><span className="flag">◆</span><span><small>EAST LANSING</small><strong>KART TRACK</strong></span></a><nav aria-label="Main navigation">{links.map(([url,label])=><a key={url} href={url} aria-current={path===url?"page":undefined}>{label}</a>)}</nav></header><main>{path==="/"?<Home/>:path==="/schedule"?<Schedule/>:path==="/results"?<Results/>:path.startsWith("/admin")?<Admin/>:<Legacy path={path}/>}</main><footer><strong>{APP_NAME}</strong><p>Real racing for the whole family.</p><a href="mailto:info@karttrack.com">info@karttrack.com</a> · <a href="/admin">Admin</a></footer></>;
+  const old:Record<string,string>={"/default.html":"/","/schedule.html":"/schedule","/results.html":"/results","/contact.html":"/contact"};
+  const path=contentPath(old[window.location.pathname]||window.location.pathname.replace(/\/$/,"")||"/");
+  return <><header><a className="brand" href="/"><span className="flag">◆</span><span><small>EAST LANSING</small><strong>KART TRACK</strong></span></a><nav aria-label="Main navigation">{links.map(([url,label])=><a key={url} href={url} aria-current={path===url?"page":url!=="/"&&path.startsWith(url+"/")?"location":undefined}>{label}</a>)}</nav></header><main>{path==="/"?<Home/>:path==="/schedule"?<Schedule/>:path==="/results"?<Results/>:path.startsWith("/admin")?<Admin/>:<ContentPage path={path}/>}</main><footer><strong>{APP_NAME}</strong><p>Real racing for the whole family.</p><a href="mailto:info@karttrack.com">info@karttrack.com</a> · <a href="/admin">Admin</a></footer></>;
 }

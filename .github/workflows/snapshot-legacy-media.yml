@@ -1,0 +1,29 @@
+name: Snapshot legacy media
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run snapshot:legacy-media
+      - name: Commit snapshot to review branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="migration/legacy-media-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add public/legacy-media src/legacy-media-status.json
+          if git diff --cached --quiet; then
+            echo 'No media changes.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m 'Snapshot legacy KartTrack media'
+          git push origin "$branch"
+          echo "Review and merge: https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" >> "$GITHUB_STEP_SUMMARY"

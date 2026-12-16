@@ -4,7 +4,7 @@ React + Vite, Hono and Cloudflare Workers with D1. Replacement for https://kartt
 ## Foundation
 - Public home and native schedule (upcoming list by default, full-season list and calendar options); historical 2026 schedule import.
 - Admin schedule create/edit/cancel with audit records and verified Cloudflare Access JWT + explicit email allowlist.
-- Native results and class-based scoring management; historical data import and publication require operator review. Other content migration remains incomplete; legacy links are temporary.
+- Native results and class-based scoring management; historical data import and publication require operator review. Eight Racing/Track information pages now use native content. Legacy media must be snapshotted before DNS cutover.
 - No Google Sheets runtime dependency. See [results import and scoring](docs/results.md).
 
 ## Local
@@ -19,4 +19,4 @@ Node 22+, npm install, npm run check. For the local D1 database run `npx wrangle
 6. Do not change karttrack.com DNS, registrar, existing spreadsheets or Bluehost until the new site is validated.
 
 ## Remaining
-Import race records by season/class; reconcile every published total; add native results entry and standings, announcements, sponsors, content and media; migrate legacy images and pages; final owner acceptance and DNS/email preservation. See docs/migration.md.
+Import race records by season/class; reconcile every published total; add native results entry and standings, announcements, sponsors, content and media; snapshot legacy media; migrate remaining announcements and sponsors; final owner acceptance and DNS/email preservation. See docs/migration.md.

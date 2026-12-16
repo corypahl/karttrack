@@ -8,6 +8,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
+    "snapshot:legacy-media": "node scripts/snapshot-legacy-media.mjs",
     "dev": "vite --host 127.0.0.1",
     "dev:worker": "npm run build && wrangler dev --ip 127.0.0.1 --port 8787",
     "preview": "vite preview",
