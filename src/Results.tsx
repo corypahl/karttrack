@@ -1,12 +1,13 @@
 import {useEffect,useState} from "react";
 import type {Group,ResultsData} from "./scoring";
+import {displayPoints,displayKart} from "./results-display";
 async function request<T>(url:string):Promise<T>{
  const res=await fetch(url);
  if(!res.ok)throw Error("Results temporarily unavailable.");
  return res.json() as Promise<T>;
 }
 function Table({data,admin}:{data:ResultsData;admin:boolean}){
-  return <div className="results-scroll"><table className="results-table"><thead><tr><th>Rank</th><th>Kart</th><th>Driver</th>{data.rounds.map(r=><th key={r.id}>{r.label}</th>)}<th>Total</th>{admin&&!!data.group.historical&&<th>Calculated</th>}</tr></thead><tbody>{data.entries.map(e=><tr key={e.id}><td>{e.rank}</td><td>{e.kart_number}</td><td>{e.name}</td>{data.rounds.map(r=><td key={r.id} className={e.dropped.includes(r.id)?"dropped":""}>{e.scores[r.id]?.raw??"—"}</td>)}<td><strong>{data.group.historical?e.published_total_raw??e.total:e.total}</strong></td>{admin&&!!data.group.historical&&<td>{e.calculated}{e.published_total!==null&&e.calculated!==e.published_total?" ⚠":""}</td>}</tr>)}</tbody></table>{!data.entries.length&&<p>No drivers entered.</p>}</div>;
+  return <div className="results-scroll"><table className="results-table"><thead><tr><th>Rank</th><th>Kart</th><th>Driver</th>{data.rounds.map(r=><th key={r.id}>{r.label}</th>)}<th>Total</th>{admin&&!!data.group.historical&&<th>Calculated</th>}</tr></thead><tbody>{data.entries.map(e=><tr key={e.id}><td>{e.rank}</td><td>{displayKart(e.kart_number)}</td><td>{e.name}</td>{data.rounds.map(r=><td key={r.id} className={e.dropped.includes(r.id)?"dropped":""}>{displayPoints(e.scores[r.id]?.raw)}</td>)}<td><strong>{displayPoints(data.group.historical?e.published_total_raw??e.total:e.total)}</strong></td>{admin&&!!data.group.historical&&<td>{displayPoints(e.calculated)}{e.published_total!==null&&e.calculated!==e.published_total?" ⚠":""}</td>}</tr>)}</tbody></table>{!data.entries.length&&<p>No drivers entered.</p>}</div>;
 }
 export default function Results(){
  const [groups,setGroups]=useState<Group[]>([]),[year,setYear]=useState(0),[classId,setClassId]=useState(""),[data,setData]=useState<ResultsData|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
