@@ -47,6 +47,14 @@ app.put("/api/admin/events/:id", async c => {
   await db.batch([db.prepare("UPDATE events SET date=?,title=?,type=?,start_time=?,end_time=?,notes=?,status=?,points_multiplier=? WHERE id=?").bind(data.date,data.title,data.type,data.start_time,data.end_time,data.notes,data.status,data.points_multiplier,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"event.update",id)]);
   return c.json({id,...data});
 });
+app.delete("/api/admin/events/:id", async c=>{
+  const db=c.env.DB,id=c.req.param("id");
+  if(!db)return c.json({error:"Database not configured"},503);
+  if(!await db.prepare("SELECT id FROM events WHERE id=?").bind(id).first())return c.json({error:"Event not found"},404);
+  if(await db.prepare("SELECT id FROM scoring_rounds WHERE event_id=? UNION ALL SELECT event_id FROM legacy_event_results WHERE event_id=? LIMIT 1").bind(id,id).first())return c.json({error:"Cannot delete a race with recorded results"},409);
+  await db.batch([db.prepare("DELETE FROM events WHERE id=?").bind(id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"event.delete",id)]);
+  return c.json({ok:true});
+});
 registerResults(app);
 const adminPage = async (request: Request, env: Bindings) => {
   if (!await authenticate(request, env)) return new Response("Access denied", {status:403,headers:{"Cache-Control":"no-store"}});
