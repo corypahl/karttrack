@@ -5,13 +5,13 @@ import { standings,type Group,type Round,type Entry,type Cell } from "./scoring"
 type App=Hono<{Bindings:Bindings;Variables:{email:string}}>;
 const yearOK=validYear;
 const labelOK=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=120;
-const groupSql="SELECT sc.year,sc.class_id,c.name,sc.scores_counted,sc.published,sc.historical FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.scores_counted IS NOT NULL";
+const groupSql="SELECT sc.year,sc.class_id,COALESCE(sc.display_name,c.name) AS name,sc.scores_counted,sc.published,sc.historical FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.scores_counted IS NOT NULL";
 export function registerResults(app:App){
   for(const admin of [false,true]){
     const prefix=admin?"/api/admin/results":"/api/results";
     app.get(prefix,async c=>{
       const db=c.env.DB;if(!db)return c.json({error:"Database not configured"},503);
-      const rows=await db.prepare(groupSql+(admin?"":" AND sc.published=1")+" ORDER BY sc.year DESC,c.name").all<Group>();
+      const rows=await db.prepare(groupSql+(admin?"":" AND sc.published=1")+" ORDER BY sc.year DESC,name COLLATE NOCASE").all<Group>();
       return c.json(rows.results);
     });
     app.get(prefix+"/:year/:classId",async c=>{
@@ -31,21 +31,66 @@ export function registerResults(app:App){
   }
   app.post("/api/admin/results/classes",async c=>{
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
-    if(!x||!yearOK(x.year)||!labelOK(x.name)||!Number.isInteger(x.count)||x.count<1||x.count>100)return c.json({error:"Invalid season or class"},400);
+    if(!x||!yearOK(x.year)||!labelOK(x.name))return c.json({error:"Enter a valid season and class name"},400);
     if(!db)return c.json({error:"Database not configured"},503);
-    const existing=await db.prepare("SELECT id FROM classes WHERE name=?").bind(x.name.trim()).first<{id:string}>();
+    const name=x.name.trim().replace(/\s+/g," ");
+    if(await db.prepare("SELECT sc.class_id FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.year=? AND lower(COALESCE(sc.display_name,c.name))=lower(?)").bind(x.year,name).first())return c.json({error:"Class already exists in this season"},409);
+    const existing=await db.prepare("SELECT id FROM classes WHERE lower(name)=lower(?) ORDER BY id LIMIT 1").bind(name).first<{id:string}>();
+    const used=existing&&await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND class_id=?").bind(x.year,existing.id).first();
+    if(used)return c.json({error:"This class already exists under another name in this season"},409);
     const id=existing?.id??crypto.randomUUID();
-    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND class_id=?").bind(x.year,id).first())return c.json({error:"Class already exists"},409);
-    await db.batch([db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(x.year),db.prepare("INSERT OR IGNORE INTO classes(id,name) VALUES(?,?)").bind(id,x.name.trim()),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted) VALUES(?,?,?)").bind(x.year,id,x.count),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.create",x.year+":"+id)]);
+    const season=await db.prepare("SELECT scores_counted FROM seasons WHERE year=?").bind(x.year).first<{scores_counted:number|null}>();
+    const previousRules=await db.prepare("SELECT DISTINCT scores_counted FROM season_classes WHERE year=? AND scores_counted IS NOT NULL").bind(x.year).all<{scores_counted:number}>();
+    const defaultCount=season?.scores_counted??(previousRules.results.length===1?previousRules.results[0].scores_counted:0);
+    await db.batch([db.prepare("INSERT OR IGNORE INTO seasons(year,scores_counted) VALUES(?,?)").bind(x.year,defaultCount),db.prepare("INSERT OR IGNORE INTO classes(id,name) VALUES(?,?)").bind(id,name),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted,display_name) VALUES(?,?,?,?)").bind(x.year,id,defaultCount,name),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.create",x.year+":"+id)]);
     return c.json({class_id:id},201);
   });
-  app.put("/api/admin/results/:year/:classId/settings",async c=>{
+  app.put("/api/admin/classes/:year/:classId",async c=>{
     const year=Number(c.req.param("year")),id=c.req.param("classId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
-    if(!yearOK(year)||!x||!Number.isInteger(x.count)||x.count<1||x.count>100||typeof x.published!=="boolean")return c.json({error:"Invalid settings"},400);
+    if(!yearOK(year)||!x||!labelOK(x.name))return c.json({error:"Enter a valid class name"},400);
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
-    if((group.historical||group.published)&&group.scores_counted!==x.count)return c.json({error:"Historical scoring rules are locked"},409);
+    if(group.historical)return c.json({error:"Historical class names are locked"},409);
+    const name=x.name.trim().replace(/\s+/g," ");
+    if(await db.prepare("SELECT sc.class_id FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.year=? AND sc.class_id<>? AND lower(COALESCE(sc.display_name,c.name))=lower(?)").bind(year,id,name).first())return c.json({error:"Class already exists in this season"},409);
+    await db.batch([db.prepare("UPDATE season_classes SET display_name=? WHERE year=? AND class_id=?").bind(name,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.rename",year+":"+id)]);
+    return c.json({ok:true});
+  });
+  app.delete("/api/admin/classes/:year/:classId",async c=>{
+    const year=Number(c.req.param("year")),id=c.req.param("classId"),db=c.env.DB;
+    if(!yearOK(year))return c.json({error:"Invalid season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
+    if(!group)return c.json({error:"Class not found"},404);
+    if(group.historical||await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=? UNION ALL SELECT id FROM scoring_rounds WHERE year=? AND class_id=? LIMIT 1").bind(year,id,year,id).first())return c.json({error:"Cannot delete a class with drivers or race history"},409);
+    await db.batch([db.prepare("DELETE FROM season_classes WHERE year=? AND class_id=?").bind(year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.delete",year+":"+id)]);
+    return c.json({ok:true});
+  });
+  app.get("/api/admin/scoring/:year",async c=>{
+    const year=Number(c.req.param("year")),db=c.env.DB;
+    if(!yearOK(year))return c.json({error:"Invalid season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const season=await db.prepare("SELECT scores_counted FROM seasons WHERE year=?").bind(year).first<{scores_counted:number|null}>();
+    const groups=await db.prepare(groupSql+" AND sc.year=? ORDER BY name").bind(year).all<Group>();
+    const rules=[...new Set(groups.results.map(g=>g.scores_counted))];
+    return c.json({count:rules.length===1?rules[0]:season?.scores_counted??0,mixed:rules.length>1,historical:groups.results.some(g=>!!g.historical),groups:groups.results});
+  });
+  app.put("/api/admin/scoring/:year",async c=>{
+    const year=Number(c.req.param("year")),x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!yearOK(year)||!x||!Number.isInteger(x.count)||x.count<0||x.count>100)return c.json({error:"Select all races or enter a number from 1 to 100"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND historical=1 LIMIT 1").bind(year).first())return c.json({error:"Historical season scoring is locked"},409);
+    await db.batch([db.prepare("INSERT INTO seasons(year,scores_counted) VALUES(?,?) ON CONFLICT(year) DO UPDATE SET scores_counted=excluded.scores_counted").bind(year,x.count),db.prepare("UPDATE season_classes SET scores_counted=? WHERE year=? AND historical=0 AND scores_counted IS NOT NULL").bind(x.count,year),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.season.update",String(year))]);
+    return c.json({ok:true});
+  });
+  app.put("/api/admin/results/:year/:classId/settings",async c=>{
+    const year=Number(c.req.param("year")),id=c.req.param("classId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!yearOK(year)||!x||!Number.isInteger(x.count)||x.count<0||x.count>100||typeof x.published!=="boolean")return c.json({error:"Invalid settings"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
+    if(!group)return c.json({error:"Class not found"},404);
+    if(group.scores_counted!==x.count)return c.json({error:"Change scoring on the Scoring tab"},409);
     await db.batch([db.prepare("UPDATE season_classes SET scores_counted=?,published=? WHERE year=? AND class_id=?").bind(x.count,x.published?1:0,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.settings",year+":"+id)]);
     return c.json({ok:true});
   });
@@ -61,7 +106,7 @@ export function registerResults(app:App){
     if(!db)return c.json({error:"Database not configured"},503);
     if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? LIMIT 1").bind(x.year).first())return c.json({error:"Season already started"},409);
     if(!await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND scores_counted IS NOT NULL LIMIT 1").bind(x.from).first())return c.json({error:"No classes in previous season"},400);
-    const stmts=[db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(x.year),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted) SELECT ?,class_id,scores_counted FROM season_classes WHERE year=? AND scores_counted IS NOT NULL").bind(x.year,x.from)];
+    const stmts=[db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(x.year),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted,display_name) SELECT ?,class_id,COALESCE((SELECT scores_counted FROM seasons WHERE year=?),scores_counted),display_name FROM season_classes WHERE year=? AND scores_counted IS NOT NULL").bind(x.year,x.year,x.from)];
     if(x.copy_drivers)stmts.push(db.prepare("INSERT INTO season_entries(id,year,class_id,driver_id,kart_number) SELECT lower(hex(randomblob(16))),?,e.class_id,e.driver_id,e.kart_number FROM season_entries e JOIN season_classes sc ON sc.year=e.year AND sc.class_id=e.class_id WHERE e.year=? AND sc.scores_counted IS NOT NULL").bind(x.year,x.from));
     stmts.push(db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.season.start",String(x.year)));
     await db.batch(stmts);return c.json({ok:true});

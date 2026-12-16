@@ -1,14 +1,14 @@
 # Owner administration
-The /admin workspace defaults to Results. Schedule and Drivers are tabs, not separate required steps. Select season, race date and class; type awarded points; save and publish. The race and class identify a round automatically. Season Grid edits the same results and saves only changed cells in a single D1 batch (up to 80 cells). Blank removes a score, zero is recorded, DNF/DNS/DQ/DSQ are status values. Enter already-awarded points, including any double points. Standings are derived; no formulas are edited by owners.
+Admin opens on Schedule. Click a calendar date, select an existing event or add a new one, and enter Date, Type and Title. The simple editor retains existing times, notes, cancellation status and points multiplier when editing; new events use default values. Delete requires confirmation and cannot remove events with linked race history.
  
-Add a driver inline by selecting a permanent driver profile or creating a new one. Kart numbers are class/season registrations, not identity. A kart correction changes the displayed number for that season/class; historical imported rows retain source names and kart numbers. Season rollover copies the prior class rules and optionally entries, never points. Classes with published results cannot change their counted-score rule via the API. Ties share rank until official rules are verified.
+Results is for entering awarded points: select season, race date and class, then save and publish. The class selector is still required for entering points. Season Grid edits the same records. Blank clears a score; zero counts; DNF/DNS/DQ/DSQ are status values. Inline driver registration and kart correction remain available; no standalone Drivers page. Driver records are retained.
+ 
+Racing Classes lists the selected season's classes. Add, rename or delete unused classes; historical names and data are locked, and deletion is blocked if registrations or rounds exist. Renames affect only the selected season. Copy prior classes for a new season without points or drivers.
+ 
+Scoring applies a single rule to all nonhistorical classes in the selected season: Count All Races (stored as zero) or Count Top X Races (positive integer). The setting is inherited by newly added classes. Changes to published live standings require confirmation and recalculate totals automatically. Imported historical seasons retain verified rules and published totals; they cannot be changed using Scoring. Existing mixed rules remain intact until an admin saves a season-wide rule.
  
 ## Admin configuration
-Set Worker secret or environment variable ADMIN_ALLOWLIST to comma-separated email addresses authorized for administration. All listed users have the same permissions, including advanced class creation, publishing and driver merges. Advanced settings remain collapsed by default to keep daily results entry simple. Cloudflare Access JWT verification, issuer, audience and same-origin mutation checks remain mandatory. Missing or empty ADMIN_ALLOWLIST denies access. Historical results remain read-only; duplicate merges refuse overlapping season/class entries. Names and aliases are suggestions, not proof of identity.
+ADMIN_ALLOWLIST remains the only authorization list. Cloudflare Access JWT verification and same-origin checks still apply.
  
-## Storage migration
-Apply 0004 after 0003. The former scoring_cells table becomes race_results, the authoritative points records; the unused foundation race_results table is retained as legacy_event_results, not used by the application. Scoring rounds link to scheduled points events; historical source labels without an exact unique event can remain unlinked. Cross-class/year result insertion is blocked. A race with recorded rounds cannot be cancelled, reclassified or moved to another season without operator reconciliation. Existing imported totals stay separate from derived totals.
- 
-Do not run the old import ZIP: its schema and driver identity assumptions are superseded. Generate a new private import and reconcile driver identities and source totals before publishing. No historical driver data belongs in Git.
- 
-The workflow is deliberately awarded-points entry only. There is no finish-position conversion, timing integration or per-race kart number override yet. Concurrent edits to the same cell are last-write-wins; unrelated cells are not overwritten.
+## Storage
+Apply 0005 after 0004. It adds a season-specific class display name. No historical imports are performed. The old pre-0004 import ZIP remains obsolete; use the reviewed importer. Archived standings are read-only except explicit publication. Driver merge endpoint is retained for maintenance but has no owner UI.

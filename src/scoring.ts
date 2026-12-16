@@ -9,8 +9,9 @@ export function standings(entries:Entry[], rounds:Round[], cells:Cell[], count:n
   const ordered=entries.map(entry=>{
     const scores=Object.fromEntries(cells.filter(c=>c.entry_id===entry.id).map(c=>[c.round_id,c]));
     const numeric=rounds.filter(r=>scores[r.id]?.points!=null).sort((a,b)=>scores[b.id].points!-scores[a.id].points!||a.ordinal-b.ordinal);
-    const calculated=championshipTotal(numeric.map(r=>scores[r.id].points),count);
-    return {...entry,scores,calculated,total:historical&&entry.published_total!==null?entry.published_total:calculated,dropped:numeric.slice(count).map(r=>r.id),rank:0};
+    const effectiveCount=count===0?numeric.length:count;
+    const calculated=championshipTotal(numeric.map(r=>scores[r.id].points),effectiveCount);
+    return {...entry,scores,calculated,total:historical&&entry.published_total!==null?entry.published_total:calculated,dropped:numeric.slice(effectiveCount).map(r=>r.id),rank:0};
   }).sort((a,b)=>b.total-a.total||(a.source_row??Number.MAX_SAFE_INTEGER)-(b.source_row??Number.MAX_SAFE_INTEGER)||a.name.localeCompare(b.name));
   return ordered.map((entry,i)=>({...entry,rank:i>0&&ordered[i-1].total===entry.total?ordered.findIndex(x=>x.total===entry.total)+1:i+1}));
 }

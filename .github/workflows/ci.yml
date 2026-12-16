@@ -31,3 +31,4 @@ jobs:
             npm install --no-audit --no-fund
           fi
       - run: npm run check
+      - run: npm run deploy:dry-run
