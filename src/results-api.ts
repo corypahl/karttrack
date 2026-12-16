@@ -100,6 +100,28 @@ export function registerResults(app:App){
     const aliases=await db.prepare("SELECT driver_id,alias FROM driver_aliases ORDER BY alias").all<{driver_id:string;alias:string}>();
     return c.json(rows.results.map(d=>({...d,aliases:aliases.results.filter(a=>a.driver_id===d.id).map(a=>a.alias)})));
   });
+  app.post("/api/admin/classes/copy",async c=>{
+    const x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!x||!yearOK(x.year)||!yearOK(x.from)||x.from>=x.year)return c.json({error:"Select an earlier season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND historical=1 LIMIT 1").bind(x.year).first())return c.json({error:"Historical seasons are locked"},409);
+    const source=await db.prepare(groupSql+" AND sc.year=?").bind(x.from).all<Group>();
+    if(!source.results.length)return c.json({error:"No classes in the source season"},400);
+    const target=await db.prepare(groupSql+" AND sc.year=?").bind(x.year).all<Group>();
+    const season=await db.prepare("SELECT scores_counted FROM seasons WHERE year=?").bind(x.year).first<{scores_counted:number|null}>();
+    const targetRules=[...new Set(target.results.map(g=>g.scores_counted))];
+    const sourceRules=[...new Set(source.results.map(g=>g.scores_counted))];
+    const count=season?.scores_counted??(targetRules.length===1?targetRules[0]:sourceRules.length===1?sourceRules[0]:0);
+    const nameKey=(name:string)=>name.trim().toLowerCase();
+    const existingIds=new Set(target.results.map(g=>g.class_id)),existingNames=new Set(target.results.map(g=>nameKey(g.name)));
+    const missing=source.results.filter(g=>!existingIds.has(g.class_id)&&!existingNames.has(nameKey(g.name)));
+    if(!missing.length)return c.json({ok:true,copied:0});
+    const stmts=[db.prepare("INSERT OR IGNORE INTO seasons(year,scores_counted) VALUES(?,?)").bind(x.year,count)];
+    for(const g of missing)stmts.push(db.prepare("INSERT OR IGNORE INTO season_classes(year,class_id,scores_counted,display_name) SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.year=? AND lower(trim(COALESCE(sc.display_name,c.name)))=lower(trim(?)))").bind(x.year,g.class_id,count,g.name,x.year,g.name));
+    stmts.push(db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.classes.copy",x.from+":"+x.year));
+    await db.batch(stmts);
+    return c.json({ok:true,copied:missing.length});
+  });
   app.post("/api/admin/results/start-season",async c=>{
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!x||!yearOK(x.year)||!yearOK(x.from)||x.year<=x.from||typeof x.copy_drivers!=="boolean")return c.json({error:"Invalid season"},400);

@@ -3,7 +3,7 @@ Admin opens on Schedule. Click a calendar date to open a popup editor. Empty dat
  
 Results is for entering awarded points: select season, race date and class, then save and publish. The class selector is still required for entering points. Season Grid edits the same records. Blank clears a score; zero counts; DNF/DNS/DQ/DSQ are status values. Inline driver registration and kart correction remain available; no standalone Drivers page. Driver records are retained.
  
-Racing Classes lists the selected season's classes. Add, rename or delete unused classes; historical names and data are locked, and deletion is blocked if registrations or rounds exist. Renames affect only the selected season. Copy prior classes for a new season without points or drivers.
+Racing Classes lists the selected season's classes. Add, rename or delete unused classes; historical names and data are locked, and deletion is blocked if registrations or rounds exist. Renames affect only the selected season. Use Copy classes from [previous year] to copy missing classes even into a partially populated season. Existing classes and scoring rules are preserved; no points or drivers are copied. Historical seasons are locked.
  
 Scoring applies a single rule to all nonhistorical classes in the selected season: Count All Races (stored as zero) or Count Top X Races (positive integer). The setting is inherited by newly added classes. Changes to published live standings require confirmation and recalculate totals automatically. Imported historical seasons retain verified rules and published totals; they cannot be changed using Scoring. Existing mixed rules remain intact until an admin saves a season-wide rule.
  
