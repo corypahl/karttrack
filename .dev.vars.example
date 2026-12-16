@@ -1,3 +1,5 @@
-# Local Wrangler secrets: copy this to .dev.vars if the project adds secrets.
-# Real values MUST NOT be committed.
-# EXAMPLE_API_TOKEN="replace-me"
+# Cloudflare Access team issuer, application AUD, and explicitly allowed Google accounts.
+# Leave unset to deny all admin requests. Never commit real values.
+ACCESS_ISSUER="https://YOUR-TEAM.cloudflareaccess.com"
+ACCESS_AUD=""
+GMAIL_ALLOWLIST=""

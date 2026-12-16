@@ -1,0 +1,10 @@
+CREATE TABLE seasons (year INTEGER PRIMARY KEY CHECK(year BETWEEN 2000 AND 2099), scores_counted INTEGER CHECK(scores_counted >= 0), rules_verified INTEGER NOT NULL DEFAULT 0 CHECK(rules_verified IN (0,1)));
+CREATE TABLE events (id TEXT PRIMARY KEY, date TEXT NOT NULL, title TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('points','wmkc','practice','non_points','special','closed','rain_date')), start_time TEXT, end_time TEXT, notes TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'scheduled' CHECK(status IN ('scheduled','cancelled')), points_multiplier INTEGER NOT NULL DEFAULT 1 CHECK(points_multiplier IN (1,2)));
+CREATE INDEX events_date ON events(date);
+CREATE TABLE classes (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE season_classes (year INTEGER REFERENCES seasons(year), class_id TEXT REFERENCES classes(id), PRIMARY KEY(year,class_id));
+CREATE TABLE drivers (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE season_entries (id TEXT PRIMARY KEY, year INTEGER NOT NULL, class_id TEXT NOT NULL, driver_id TEXT NOT NULL REFERENCES drivers(id), kart_number TEXT NOT NULL, FOREIGN KEY(year,class_id) REFERENCES season_classes(year,class_id), UNIQUE(year,class_id,driver_id));
+CREATE TABLE race_results (event_id TEXT REFERENCES events(id), entry_id TEXT REFERENCES season_entries(id), points_awarded INTEGER NOT NULL CHECK(points_awarded >= 0), PRIMARY KEY(event_id,entry_id));
+CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+INSERT INTO seasons(year) VALUES (2026),(2027);

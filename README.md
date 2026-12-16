@@ -1,51 +1,22 @@
-# Project Template
+# East Lansing Kart Track
+React + Vite, Hono and Cloudflare Workers with D1. Replacement for https://karttrack.com; development remains separate from the existing Bluehost site.
 
-Reusable starter for new projects in the `corypahl` GitHub account, based on conventions used by the Finances, Second Brain, Smart Home, Fantasy, School, Groceries, Sports, Parental Control, Tracker, and GTA repositories.
+## Foundation
+- Public home and native list/calendar schedule; historical 2026 schedule import.
+- Admin schedule create/edit/cancel with audit records and verified Cloudflare Access JWT + explicit email allowlist.
+- Results schema and pure scoring helper only. Race results and content migration are not complete; legacy links are temporary and must be removed before domain cutover.
+- No Google Sheets runtime dependency; historical results will be imported after scoring rules and source totals are validated.
 
-This is an **opinionated starting point**, not a copy of an existing production app. The default stack is TypeScript, React + Vite, Hono, and one Cloudflare Worker serving a static web app plus `/api/*`. There is no database, scheduler, authentication, mobile build, or external service until a project actually needs one.
+## Local
+Node 22+, npm install, npm run check. For the local D1 database run `npx wrangler d1 migrations apply karttrack-data --local`, then `npm run dev:worker`. Admin deliberately denies access without valid Access config/token. Local Vite proxy may serve the shell but cannot access admin APIs.
 
-## Start a new project
+## Cloudflare setup (operator required)
+1. The `karttrack-data` database ID is configured in `wrangler.jsonc`; verify it belongs to the intended Cloudflare account.
+2. After this repository's main branch and the shared workflow target are merged, use `corypahl/workflows` → Actions → Apply D1 Migrations → `karttrack` → `APPLY`. Verify the database and account before running. Do not run remote migrations during build or CI.
+3. Create a Worker custom domain `karttrack.corypahl.dev`; connect Cloudflare Workers Builds to main with build `npm run build` and deploy `npx wrangler deploy`. Workers.dev and preview URLs are disabled.
+4. Configure Cloudflare Access with Google identity provider and exact Gmail addresses, covering /admin and /admin/* plus /api/admin and /api/admin/* on the custom domain. Use the same Access application AUD for both path groups (or adjust verification explicitly).
+5. Set ACCESS_ISSUER (https://TEAM.cloudflareaccess.com), ACCESS_AUD and GMAIL_ALLOWLIST (comma separated) in Worker environment/secrets. Do not commit email addresses. Verify anonymous access is denied and allowed identities can publish updates. Admin mutation requests require same-origin Origin header.
+6. Do not change karttrack.com DNS, registrar, existing spreadsheets or Bluehost until the new site is validated.
 
-1. In GitHub, open this repository and select **Use this template → Create a new repository** (the owner first needs to enable **Settings → General → Template repository** on this source repository).
-2. Clone the new repository and use Node.js 22 or newer.
-3. Run the commands below, substituting a lowercase hyphenated repository/Worker name.
-
-```bash
-npm run setup -- my-new-project
-npm install
-npm run check
-```
-
-4. Commit the generated `package-lock.json` and your project-specific changes. Replace the starter title, purpose, and relevant `AGENTS.md` instructions.
-5. For local full-stack development, run `npm run dev:worker` and `npm run dev` in **separate terminals**. The Vite UI proxies `/api` requests to Wrangler on port 8787. Alternatively, `npm run dev:worker` alone serves the built UI and API at port 8787.
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `npm run setup -- project-slug` | One-time rename of package, Worker, and app title |
-| `npm run dev` | Vite web hot reload at http://127.0.0.1:5173 |
-| `npm run dev:worker` | Full Worker and previously built UI at http://127.0.0.1:8787 |
-| `npm run typecheck` | TypeScript validation |
-| `npm run lint` | ESLint |
-| `npm test` | Deterministic Vitest tests |
-| `npm run build` | Production Vite build |
-| `npm run check` | Full local quality gate |
-| `npm run deploy:dry-run` | Validate Cloudflare Worker bundling without deploying |
-| `npm run deploy` | Run checks, then explicitly deploy the Worker |
-
-## Deployment conventions
-
-Production preference: **Cloudflare Workers Builds connected to `main`**, rather than a GitHub Actions deployment workflow. Configure the Cloudflare build command as `npm run build`, and deploy command as `npx wrangler deploy`, in the new project's Cloudflare dashboard. GitHub Actions here is only a small PR/manual quality gate.
-
-The default `wrangler.jsonc` has no custom hostname or production database IDs. After first setup, configure the intended Worker/domain, Cloudflare account connection, access policy, and any bindings. **This starter is not authenticated**: do not expose private data until Cloudflare Access or application authentication is configured. Do not assume source-code deployment creates DNS, OAuth credentials, D1 databases, routes, or secrets.
-
-See [Deployment](docs/deployment.md), [architecture decisions](docs/decisions.md), and optional recipes under [docs/recipes](docs/recipes) for authentication, D1, cron, Android, and monorepo growth.
-
-## What was intentionally excluded
-
-No copied secrets, OAuth client IDs, D1 database IDs, live URLs, application-specific business logic, auto-merging research workflows, or Android signing material. Those belong to the individual project. No routine GitHub deployment/scheduled workflow: prefer Cloudflare Builds and Cloudflare Cron when appropriate.
-
-## Template maintenance
-
-Keep this source repository generic. Improve reusable tools and guidance here; do not sync existing project-specific changes back into it automatically. When adopting changes from an existing repo, copy **patterns**, not its credentials or production resource identifiers.
+## Remaining
+Import race records by season/class; reconcile every published total; add native results entry and standings, announcements, sponsors, content and media; migrate legacy images and pages; final owner acceptance and DNS/email preservation. See docs/migration.md.
