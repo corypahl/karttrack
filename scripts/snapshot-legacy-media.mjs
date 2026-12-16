@@ -1,3 +1,4 @@
+import {Buffer} from "node:buffer";
 import {readFile,mkdir,writeFile,rename,rm} from "node:fs/promises";
 import {dirname,resolve} from "node:path";
 const root=resolve(import.meta.dirname,"..");
@@ -21,7 +22,7 @@ try{
  for(const path of manifest.paths){
   if(!/^(images|pdf|video|Photo)\/[A-Za-z0-9_./ -]+$/.test(path)||path.split("/").some(p=>p===".."||p==="."))throw Error("Unsafe asset path: "+path);
   const url="https://karttrack.com/"+path.split("/").map(encodeURIComponent).join("/");
-  const res=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(30000)});
+  const res=await globalThis.fetch(url,{redirect:"error",signal:globalThis.AbortSignal.timeout(30000)});
   if(!res.ok)throw Error(path+": HTTP "+res.status);
   const size=Number(res.headers.get("content-length"));
   if(size>MAX)throw Error(path+": exceeds Workers asset limit");
