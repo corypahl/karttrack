@@ -3,6 +3,7 @@ import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import process from "node:process";
+import console from "node:console";
 import {setTimeout as delay} from "node:timers/promises";
 import {URL} from "node:url";
 const base="http://127.0.0.1:4173";
