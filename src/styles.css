@@ -75,3 +75,5 @@
  .owner-admin .admin-calendar .weekday{font-size:11px}
  .owner-admin .save-bar button{width:100%}
 }
+
+.owner-admin .class-copy-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}.owner-admin .class-copy-heading h3{margin:0}
