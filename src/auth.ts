@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-export type AccessConfig = { ACCESS_ISSUER?: string; ACCESS_AUD?: string; GMAIL_ALLOWLIST?: string };
+export type AccessConfig = { ACCESS_ISSUER?: string; ACCESS_AUD?: string; GMAIL_ALLOWLIST?: string; RESULTS_OPERATOR_ALLOWLIST?: string };
 const sets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 export async function authenticate(request: Request, env: AccessConfig): Promise<string | null> {
   const issuer = env.ACCESS_ISSUER?.replace(/\/$/, "");
@@ -14,4 +14,8 @@ export async function authenticate(request: Request, env: AccessConfig): Promise
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
     return allowlist.includes(email) ? email : null;
   } catch { return null; }
+}
+
+export function resultsOperator(email:string,env:AccessConfig):boolean {
+ return (env.RESULTS_OPERATOR_ALLOWLIST??"").split(/[;,\s]+/).map(x=>x.toLowerCase()).includes(email.toLowerCase());
 }

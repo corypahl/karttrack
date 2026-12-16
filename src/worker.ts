@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { registerResults } from "./results-api";
-import { authenticate, type AccessConfig } from "./auth";
+import { authenticate, resultsOperator, type AccessConfig } from "./auth";
 import { validateEvent, type RaceEvent } from "./domain";
 type Statement = { bind(...values: (string | number | null)[]): Statement; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; first<T>(): Promise<T | null> };
 export type Bindings = AccessConfig & { APP_TIMEZONE: string; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
@@ -14,7 +14,7 @@ app.use("/api/admin/*", async (c, next) => {
   c.set("email", email);
   await next();
 });
-app.get("/api/admin/session", c => c.json({ email: c.get("email") }));
+app.get("/api/admin/session", c => c.json({ email: c.get("email"), operator: resultsOperator(c.get("email"),c.env) }));
 app.get("/api/events", async c => {
   const year = c.req.query("year");
   if (!year || !/^20\d{2}$/.test(year)) return c.json({ error: "A valid year is required" }, 400);
@@ -41,8 +41,9 @@ app.put("/api/admin/events/:id", async c => {
   if (!data) return c.json({error:"Invalid event"},400);
   const db = c.env.DB, id = c.req.param("id");
   if (!db) return c.json({error:"Database not configured"},503);
-  const existing = await db.prepare("SELECT id FROM events WHERE id=?").bind(id).first();
+  const existing = await db.prepare("SELECT id,date FROM events WHERE id=?").bind(id).first<{id:string;date:string}>();
   if (!existing) return c.json({error:"Event not found"},404);
+  if((data.type!=="points"||data.status!=="scheduled"||data.date.slice(0,4)!==existing.date.slice(0,4))&&await db.prepare("SELECT id FROM scoring_rounds WHERE event_id=?").bind(id).first())return c.json({error:"This race already has results. Its season, type and status cannot be changed."},409);
   await db.batch([db.prepare("UPDATE events SET date=?,title=?,type=?,start_time=?,end_time=?,notes=?,status=?,points_multiplier=? WHERE id=?").bind(data.date,data.title,data.type,data.start_time,data.end_time,data.notes,data.status,data.points_multiplier,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"event.update",id)]);
   return c.json({id,...data});
 });
