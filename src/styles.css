@@ -7,3 +7,71 @@
 .calendar-toolbar{justify-content:center}.calendar-toolbar h2{margin:0;min-width:180px;text-align:center}.admin-calendar .admin-day{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:112px;padding:7px;white-space:normal;overflow-wrap:anywhere}.admin-calendar .selected-day{outline:3px solid #b51f26;outline-offset:-3px;background:#fff3f3}.admin-calendar .calendar-event{font-size:13px;line-height:1.3}.class-list{background:white;border:1px solid #ddd;border-radius:8px;margin-bottom:16px}.class-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #ddd;flex-wrap:wrap}.class-row:last-child{border-bottom:0}.delete-button{color:#a91e22;border-color:#a91e22}.scoring-form{max-width:550px}.scoring-form fieldset{border:1px solid #ddd;border-radius:8px;padding:16px;display:grid;gap:16px}.scoring-option{display:flex;align-items:center;gap:10px;font-size:18px}.scoring-option input{width:20px;height:20px}.owner-admin .admin-panel>label{max-width:250px}@media(max-width:650px){.admin-calendar .admin-day{min-height:76px;padding:3px}.admin-calendar .calendar-event{font-size:9px}.calendar-toolbar h2{font-size:20px;min-width:130px}}
 
 .event-popup{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #ccc;border-radius:14px;padding:24px;background:white;color:#15191f;box-shadow:0 12px 48px #0004}.event-popup::backdrop{background:rgba(15,20,27,.58)}.event-popup-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.event-popup-heading h2{margin:0}.event-popup-heading p{margin:6px 0 12px}.event-popup-heading button{padding:8px 14px;font-size:18px}.event-popup-list{padding:12px;background:#f5f5f3;border-radius:8px;margin-bottom:14px}.event-popup-list p{font-weight:650;margin:0 0 8px}.event-popup-list button[aria-pressed=true]{border-color:#b51f26;background:#fff3f3}.owner-admin .event-popup form{padding:0;border:0;margin:8px 0 0}.event-popup fieldset{display:grid;gap:16px;border:0;padding:0;margin:0;min-width:0}.event-popup label{font-size:16px}.event-popup input,.event-popup select{width:100%;min-height:46px;font-size:17px}.event-popup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.event-popup-actions button{min-height:44px}.event-popup-actions .primary{flex:1}@media(max-width:480px){.event-popup{padding:16px}.event-popup-actions .delete-button{width:100%}}
+
+/* Admin-only layout: allow long select options and score tables to shrink within their columns. */
+.owner-admin{max-width:1240px;--admin-gap:20px;--admin-border:#d5d5d5}
+.owner-admin .admin-page-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;margin-bottom:20px}
+.owner-admin .admin-page-heading h1{margin:0;font-size:clamp(30px,4vw,44px)}
+.owner-admin .admin-page-heading p{margin:0;overflow-wrap:anywhere;min-width:0}
+.owner-admin .owner-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 24px;padding-bottom:16px}
+.owner-admin .owner-tabs button{min-width:0;min-height:48px;font-size:16px;padding:10px 8px}
+.owner-admin .admin-panel{margin:0;min-width:0}
+.owner-admin .admin-section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px 24px;flex-wrap:wrap;margin:0 0 20px}
+.owner-admin .admin-section-heading h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+.owner-admin .admin-section-heading p{color:#60656e;margin:0}
+.owner-admin .admin-section-heading>label{width:160px;max-width:100%}
+.owner-admin label{min-width:0;gap:6px}
+.owner-admin label>select,.owner-admin label>input:not([type=radio]):not([type=checkbox]),.owner-admin label>textarea{width:100%;min-width:0;max-width:100%}
+.owner-admin select,.owner-admin input:not([type=radio]):not([type=checkbox]),.owner-admin textarea{min-height:44px}
+.owner-admin select{text-overflow:ellipsis;font-size:16px}
+.owner-admin .owner-filters{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr) minmax(0,1.4fr);gap:16px;align-items:end;background:white;border:1px solid var(--admin-border);border-radius:10px;padding:16px;margin-bottom:20px}
+.owner-admin .owner-filters label{min-width:0}
+.owner-admin .owner-filters select{display:block;min-width:0;width:100%;max-width:100%;min-height:46px;font-size:16px;padding-right:28px}
+.owner-admin .calendar-toolbar{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,auto) minmax(120px,1fr);align-items:end;gap:16px;margin-bottom:16px}
+.owner-admin .calendar-toolbar>label{width:150px;max-width:100%;justify-self:start}
+.owner-admin .calendar-toolbar .calendar-today{justify-self:end}
+.owner-admin .calendar-month-controls{display:grid;grid-template-columns:44px minmax(150px,1fr) 44px;align-items:center;gap:12px}
+.owner-admin .calendar-month-controls h2{min-width:0;font-size:22px;line-height:1.2;margin:0;text-align:center}
+.owner-admin .calendar-month-controls button,.owner-admin .calendar-today{height:44px;padding:8px 12px}
+.owner-admin .admin-calendar{gap:5px;margin:0 0 20px}
+.owner-admin .admin-calendar .weekday{font-weight:650;color:#60656e;padding:4px 0}
+.owner-admin .admin-calendar .admin-day{min-width:0;min-height:108px;justify-content:flex-start;gap:4px;padding:8px;border-radius:7px}
+.owner-admin .admin-calendar .calendar-event{display:block;margin:0;overflow-wrap:anywhere}
+.owner-admin .admin-calendar .admin-day:hover:not(:disabled){border-color:#b51f26;background:#fff7f7}
+.owner-admin .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--admin-gap);align-items:start}
+.owner-admin .admin-grid>*,.owner-admin .results-scroll{min-width:0;max-width:100%}
+.owner-admin .classes-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.owner-admin .admin-surface,.owner-admin .classes-grid>form,.owner-admin .scoring-form{background:white;border:1px solid var(--admin-border);border-radius:10px;padding:20px;margin:0}
+.owner-admin .admin-surface h3,.owner-admin .classes-grid h3,.owner-admin .scoring-form h3{margin:0 0 12px}
+.owner-admin .admin-empty{padding:20px 12px;text-align:center;color:#60656e;border:1px dashed #d5d5d5;border-radius:8px;margin:0 0 12px}
+.owner-admin .class-list{margin:0;border:0}
+.owner-admin .class-row{padding:12px 0}
+.owner-admin .class-row strong{min-width:0;overflow-wrap:anywhere}
+.owner-admin .scoring-form{max-width:620px}
+.owner-admin .scoring-form>p{margin:0 0 4px}
+.owner-admin .scoring-form fieldset{min-width:0}
+.owner-admin .scoring-form .scoring-option{min-height:44px;padding:8px 0}
+.owner-admin .scoring-form input[type=number]{max-width:160px}
+.owner-admin .owner-notice{margin:16px 0}
+.owner-admin .owner-notice h2{margin-top:0}
+.owner-admin .save-bar{gap:12px}
+.owner-admin button:focus-visible,.owner-admin input:focus-visible,.owner-admin select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(max-width:760px){
+ .owner-admin .owner-filters{grid-template-columns:minmax(0,1fr);gap:12px}
+ .owner-admin .calendar-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:12px}
+ .owner-admin .calendar-month-controls{grid-column:1/-1;grid-row:2;grid-template-columns:44px minmax(0,1fr) 44px}
+ .owner-admin .calendar-today{grid-column:2;grid-row:1}
+ .owner-admin .classes-grid,.owner-admin .admin-grid{grid-template-columns:minmax(0,1fr)}
+ .owner-admin .admin-section-heading{align-items:start}
+ .owner-admin .admin-calendar .admin-day{min-height:82px;padding:4px}
+ .owner-admin .admin-calendar .calendar-event{font-size:10px}
+}
+@media(max-width:480px){
+ .owner-admin .owner-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-admin .calendar-month-controls h2{font-size:20px}
+ .owner-admin .admin-calendar{gap:3px}
+ .owner-admin .admin-calendar .admin-day{min-height:68px;padding:3px}
+ .owner-admin .admin-calendar .calendar-event{font-size:9px}
+ .owner-admin .admin-calendar .weekday{font-size:11px}
+ .owner-admin .save-bar button{width:100%}
+}
