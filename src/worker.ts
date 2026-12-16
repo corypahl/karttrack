@@ -1,8 +1,9 @@
 import { Hono } from "hono";
+import { registerResults } from "./results-api";
 import { authenticate, type AccessConfig } from "./auth";
 import { validateEvent, type RaceEvent } from "./domain";
 type Statement = { bind(...values: (string | number | null)[]): Statement; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; first<T>(): Promise<T | null> };
-type Bindings = AccessConfig & { APP_TIMEZONE: string; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
+export type Bindings = AccessConfig & { APP_TIMEZONE: string; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
 const app = new Hono<{ Bindings: Bindings; Variables: { email: string } }>();
 app.get("/api/health", c => c.json({ status: "ok", timezone: c.env.APP_TIMEZONE }));
 app.use("/api/admin/*", async (c, next) => {
@@ -45,6 +46,7 @@ app.put("/api/admin/events/:id", async c => {
   await db.batch([db.prepare("UPDATE events SET date=?,title=?,type=?,start_time=?,end_time=?,notes=?,status=?,points_multiplier=? WHERE id=?").bind(data.date,data.title,data.type,data.start_time,data.end_time,data.notes,data.status,data.points_multiplier,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"event.update",id)]);
   return c.json({id,...data});
 });
+registerResults(app);
 const adminPage = async (request: Request, env: Bindings) => {
   if (!await authenticate(request, env)) return new Response("Access denied", {status:403,headers:{"Cache-Control":"no-store"}});
   if (!env.ASSETS) return new Response("Assets unavailable",{status:503});

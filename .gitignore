@@ -13,3 +13,6 @@ coverage/
 !.dev.vars.example
 *.local
 !.gitkeep
+
+results-import.local/
+*.xlsx
