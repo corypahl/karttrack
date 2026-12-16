@@ -185,22 +185,22 @@ export function registerResults(app:App){
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
     if(group.locked)return c.json({error:"Unlock this season before editing results"},409);
-    const eid=crypto.randomUUID();let driverId:string;
+    const eid=crypto.randomUUID();let driverId:string,driverName:string;
     const stmts:ReturnType<typeof db.prepare>[]=[];
     if(typeof x.driver_id==="string"&&x.driver_id){
-      const driver=await db.prepare("SELECT id FROM drivers WHERE id=?").bind(x.driver_id).first<{id:string}>();
+      const driver=await db.prepare("SELECT id,name FROM drivers WHERE id=?").bind(x.driver_id).first<{id:string;name:string}>();
       if(!driver)return c.json({error:"Driver not found"},404);
-      driverId=driver.id;
+      driverId=driver.id;driverName=driver.name;
     }else{
       if(!labelOK(x.name))return c.json({error:"Enter a driver name"},400);
       const name=x.name.trim().replace(/\s+/g," ");
       const duplicate=await db.prepare("SELECT id FROM drivers WHERE lower(name)=lower(?) UNION SELECT driver_id FROM driver_aliases WHERE lower(alias)=lower(?) LIMIT 1").bind(name,name).first();
       if(duplicate&&x.confirm_duplicate!==true)return c.json({error:"A driver with this name already exists. Select the existing driver or confirm this is a different person."},409);
-      driverId=crypto.randomUUID();stmts.push(db.prepare("INSERT INTO drivers(id,name) VALUES(?,?)").bind(driverId,name));
+      driverId=crypto.randomUUID();driverName=name;stmts.push(db.prepare("INSERT INTO drivers(id,name) VALUES(?,?)").bind(driverId,name));
     }
     if(await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=? AND driver_id=?").bind(year,id,driverId).first())return c.json({error:"This driver is already in the class"},409);
     stmts.push(db.prepare("INSERT INTO season_entries(id,year,class_id,driver_id,kart_number) VALUES(?,?,?,?,?)").bind(eid,year,id,driverId,x.kart_number.trim()),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.entry.create",eid));
-    await db.batch(stmts);return c.json({id:eid},201);
+    await db.batch(stmts);return c.json({id:eid,driver_id:driverId,name:driverName,kart_number:x.kart_number.trim()},201);
   });
   app.put("/api/admin/results/:year/:classId/entries/:entryId/kart",async c=>{
     const year=Number(c.req.param("year")),id=c.req.param("classId"),entry=c.req.param("entryId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
