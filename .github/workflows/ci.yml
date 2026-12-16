@@ -32,3 +32,9 @@ jobs:
           fi
       - run: npm run check
       - run: npm run deploy:dry-run
+      - name: Install browser test tooling
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Responsive browser smoke tests
+        run: node tests/mobile-browser.mjs
