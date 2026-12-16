@@ -3,6 +3,7 @@ import {OwnerResults,type Session} from "./OwnerAdmin";
 import {CalendarAdmin,ClassesAdmin,ScoringAdmin} from "./AdminSettings";
 import { useEffect, useState } from "react";
 import { eventLabels, eventTypes, type RaceEvent } from "./domain";
+import {filterSchedule} from "./schedule-display";
 const APP_NAME = "East Lansing Kart Track";
 const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Detroit",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const currentYear = Number(today.slice(0,4));
@@ -13,32 +14,35 @@ async function api<T>(path:string, init?:RequestInit):Promise<T> {
   if (!response.ok) throw new Error("Request failed ("+response.status+")");
   return response.json() as Promise<T>;
 }
-function useEvents(year:number, revision=0) {
+function useEvents(year:number|number[], revision=0) {
+  const yearKey=(Array.isArray(year)?year:[year]).join(",");
   const [events,setEvents]=useState<RaceEvent[]>([]);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
   useEffect(()=>{
     let active=true; setLoading(true); setError(""); setEvents([]);
-    api<RaceEvent[]>("/api/events?year="+year).then(data=>{if(active)setEvents(data)}).catch(()=>{if(active)setError("The schedule is temporarily unavailable.")}).finally(()=>{if(active)setLoading(false)});
+    Promise.all(yearKey.split(",").map(y=>api<RaceEvent[]>("/api/events?year="+y))).then(data=>{if(active)setEvents(data.flat())}).catch(()=>{if(active)setError("The schedule is temporarily unavailable.")}).finally(()=>{if(active)setLoading(false)});
     return ()=>{active=false};
-  },[year,revision]);
+  },[yearKey,revision]);
   return {events,error,loading};
 }
 function EventList({events}:{events:RaceEvent[]}) {
   if(!events.length)return <p className="muted">No events scheduled for this selection.</p>;
-  return <div className="events">{events.map(e=><article key={e.id} className={"event "+e.type}><div className="event-date">{dateLabel(e.date)}</div><div><span className="tag">{eventLabels[e.type]}</span><h3>{e.title}</h3>{e.status==="cancelled"&&<strong>Cancelled</strong>}{e.start_time&&<p>{e.start_time}{e.end_time?" – "+e.end_time:""}</p>}{e.notes&&<p>{e.notes}</p>}</div>{e.points_multiplier===2&&<span className="tag">2× points</span>}</article>)}</div>;
+  return <div className="events">{events.map(e=><article key={e.id} className={"event "+e.type}><div className="event-date">{dateLabel(e.date)}{Number(e.date.slice(0,4))!==currentYear&&<small className="event-year">{e.date.slice(0,4)}</small>}</div><div><span className="tag">{eventLabels[e.type]}</span><h3>{e.title}</h3>{e.status==="cancelled"&&<strong>Cancelled</strong>}{e.start_time&&<p>{e.start_time}{e.end_time?" – "+e.end_time:""}</p>}{e.notes&&<p>{e.notes}</p>}</div>{e.points_multiplier===2&&<span className="tag">2× points</span>}</article>)}</div>;
 }
 function Schedule() {
   const [year,setYear]=useState(currentYear);
-  const [years,setYears]=useState<number[]>([currentYear,currentYear-1]);
+  const [years,setYears]=useState<number[]>([currentYear+1,currentYear,currentYear-1]);
   const [type,setType]=useState("all");
   const [view,setView]=useState("list");
-  const [month,setMonth]=useState(new Date().getMonth());
-  const {events,error,loading}=useEvents(year);
-  useEffect(()=>{api<number[]>("/api/seasons").then(data=>setYears([...new Set([currentYear,...data])].sort((a,b)=>b-a))).catch(()=>{})},[]);
-  const filtered=events.filter(e=>type==="all"||e.type===type);
+  const [range,setRange]=useState("upcoming");
+  const [month,setMonth]=useState(Number(today.slice(5,7))-1);
+  const upcoming=view==="list"&&range==="upcoming";
+  const {events,error,loading}=useEvents(upcoming?years.filter(y=>y>=currentYear):year);
+  useEffect(()=>{api<number[]>("/api/seasons").then(data=>setYears([...new Set([currentYear,currentYear+1,...data])].sort((a,b)=>b-a))).catch(()=>{})},[]);
+  const filtered=filterSchedule(events,type,upcoming?today:undefined);
   const start=(new Date(year,month,1).getDay()+6)%7, days=new Date(year,month+1,0).getDate();
-  return <section><div className="section-head"><div><p className="eyebrow">PLAN YOUR WEEKEND</p><h1>Race schedule</h1></div><div className="controls"><select aria-label="Season" value={year} onChange={e=>{setYear(+e.target.value);setMonth(3)}}>{years.map(y=><option key={y}>{y}</option>)}</select><select aria-label="Event type" value={type} onChange={e=>setType(e.target.value)}><option value="all">All events</option>{eventTypes.map(t=><option value={t} key={t}>{eventLabels[t]}</option>)}</select><button onClick={()=>setView(view==="list"?"calendar":"list")}>{view==="list"?"Calendar view":"List view"}</button></div></div>{loading?<p>Loading schedule…</p>:error?<p role="alert">{error}</p>:view==="list"?<EventList events={filtered}/>:<><div className="controls"><button aria-label="Previous month" disabled={month===0} onClick={()=>setMonth(m=>m-1)}>←</button><h2>{new Date(year,month).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</h2><button aria-label="Next month" disabled={month===11} onClick={()=>setMonth(m=>m+1)}>→</button></div><div className="calendar">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} className="weekday">{d}</div>)}{Array.from({length:start},(_,i)=><div key={"blank"+i}/>)}{Array.from({length:days},(_,i)=>{const date=year+"-"+String(month+1).padStart(2,"0")+"-"+String(i+1).padStart(2,"0");return <div className="day" key={date}><strong>{i+1}</strong>{filtered.filter(e=>e.date===date).map(e=><div className={"calendar-event "+e.type} key={e.id}>{e.title}{e.status==="cancelled"?" (cancelled)":""}</div>)}</div>})}</div></>}<aside><h2>Race day schedule</h2><p>Saturday practice: 10 AM – 5 PM. Sunday: track opens at 8 AM, practice at 9 AM, registration closes at 11 AM, drivers meeting at 11:30 AM, racing at noon. Schedule subject to change.</p></aside></section>;
+  return <section className="public-schedule"><div className="section-head"><div><p className="eyebrow">PLAN YOUR WEEKEND</p><h1>Race schedule</h1></div><div className="schedule-view-toggle" role="group" aria-label="Schedule view"><button type="button" className={view==="list"?"primary":""} aria-pressed={view==="list"} onClick={()=>setView("list")}><span aria-hidden="true">☰</span> List view</button><button type="button" className={view==="calendar"?"primary":""} aria-pressed={view==="calendar"} onClick={()=>setView("calendar")}><span aria-hidden="true">▦</span> Calendar view</button></div></div><div className="schedule-filters">{view==="list"&&<label>Show<select value={range} onChange={e=>setRange(e.target.value)}><option value="upcoming">Upcoming events</option><option value="season">Full season</option></select></label>}{!upcoming&&<label>Season<select value={year} onChange={e=>{const y=+e.target.value;setYear(y);setMonth(y===currentYear?Number(today.slice(5,7))-1:3)}}>{years.map(y=><option key={y}>{y}</option>)}</select></label>}<label>Event type<select value={type} onChange={e=>setType(e.target.value)}><option value="all">All events</option>{eventTypes.map(t=><option value={t} key={t}>{eventLabels[t]}</option>)}</select></label></div>{view==="list"&&<h2>{upcoming?"Upcoming events":year+" schedule"}</h2>}{loading?<p>Loading schedule…</p>:error?<p role="alert">{error}</p>:view==="list"?(!filtered.length&&upcoming?<div className="schedule-empty"><p>No upcoming events are currently scheduled for this selection.</p><button onClick={()=>setRange("season")}>View full season</button></div>:<EventList events={filtered}/>):<><div className="controls"><button aria-label="Previous month" disabled={month===0} onClick={()=>setMonth(m=>m-1)}>←</button><h2>{new Date(year,month).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</h2><button aria-label="Next month" disabled={month===11} onClick={()=>setMonth(m=>m+1)}>→</button></div><div className="calendar">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} className="weekday">{d}</div>)}{Array.from({length:start},(_,i)=><div key={"blank"+i}/>)}{Array.from({length:days},(_,i)=>{const date=year+"-"+String(month+1).padStart(2,"0")+"-"+String(i+1).padStart(2,"0");return <div className="day" key={date}><strong>{i+1}</strong>{filtered.filter(e=>e.date===date).map(e=><div className={"calendar-event "+e.type} key={e.id}>{e.title}{e.status==="cancelled"?" (cancelled)":""}</div>)}</div>})}</div></>}<aside><h2>Race day schedule</h2><p>Saturday practice: 10 AM – 5 PM. Sunday: track opens at 8 AM, practice at 9 AM, registration closes at 11 AM, drivers meeting at 11:30 AM, racing at noon. Schedule subject to change.</p></aside></section>;
 }
 function Admin(){
  const [session,setSession]=useState<Session|null>(null),[error,setError]=useState(""),[tab,setTab]=useState("Schedule");
