@@ -14,7 +14,7 @@ For either approach, do not permit an unprotected `workers.dev`/preview hostname
 
 Prefer the existing shared Google Cloud platform project, with a distinct OAuth web client/redirect URI per app when applicable. Exact callback paths vary by implementation; do not copy a different app's callback without checking the route.
 
-Possible shared non-app-specific secret **names** are `MY_EMAIL` and `GMAIL_ALLOWLIST`; the values stay in Cloudflare, never this repo. Do not treat possession of a listed email header or client-provided ID token as verified authentication: signature, issuer, audience, expiration, authorized domain/email, and session integrity require actual checks.
+Possible shared non-app-specific secret **names** are `ADMIN_ALLOWLIST`; the values stay in Cloudflare, never this repo. Do not treat possession of a listed email header or client-provided ID token as verified authentication: signature, issuer, audience, expiration, authorized domain/email, and session integrity require actual checks.
 
 ## Implementation checklist
 

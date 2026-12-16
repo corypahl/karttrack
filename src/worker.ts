@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { registerResults } from "./results-api";
-import { authenticate, resultsOperator, type AccessConfig } from "./auth";
+import { authenticate, type AccessConfig } from "./auth";
 import { validateEvent, type RaceEvent } from "./domain";
 type Statement = { bind(...values: (string | number | null)[]): Statement; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; first<T>(): Promise<T | null> };
 export type Bindings = AccessConfig & { APP_TIMEZONE: string; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
@@ -14,7 +14,7 @@ app.use("/api/admin/*", async (c, next) => {
   c.set("email", email);
   await next();
 });
-app.get("/api/admin/session", c => c.json({ email: c.get("email"), operator: resultsOperator(c.get("email"),c.env) }));
+app.get("/api/admin/session", c => c.json({ email: c.get("email") }));
 app.get("/api/events", async c => {
   const year = c.req.query("year");
   if (!year || !/^20\d{2}$/.test(year)) return c.json({ error: "A valid year is required" }, 400);

@@ -2,4 +2,4 @@
 # Leave unset to deny all admin requests. Never commit real values.
 ACCESS_ISSUER="https://YOUR-TEAM.cloudflareaccess.com"
 ACCESS_AUD=""
-GMAIL_ALLOWLIST=""
+ADMIN_ALLOWLIST=""

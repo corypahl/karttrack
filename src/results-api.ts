@@ -1,5 +1,4 @@
 import type { Hono } from "hono";
-import { resultsOperator } from "./auth";
 import { parseGrid, validYear } from "./results-input";
 import type { Bindings } from "./worker";
 import { standings,type Group,type Round,type Entry,type Cell } from "./scoring";
@@ -31,7 +30,6 @@ export function registerResults(app:App){
     });
   }
   app.post("/api/admin/results/classes",async c=>{
-    if(!resultsOperator(c.get("email"),c.env))return c.json({error:"Operator access required"},403);
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!x||!yearOK(x.year)||!labelOK(x.name)||!Number.isInteger(x.count)||x.count<1||x.count>100)return c.json({error:"Invalid season or class"},400);
     if(!db)return c.json({error:"Database not configured"},503);
@@ -42,7 +40,6 @@ export function registerResults(app:App){
     return c.json({class_id:id},201);
   });
   app.put("/api/admin/results/:year/:classId/settings",async c=>{
-    if(!resultsOperator(c.get("email"),c.env))return c.json({error:"Operator access required"},403);
     const year=Number(c.req.param("year")),id=c.req.param("classId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!yearOK(year)||!x||!Number.isInteger(x.count)||x.count<1||x.count>100||typeof x.published!=="boolean")return c.json({error:"Invalid settings"},400);
     if(!db)return c.json({error:"Database not configured"},503);
@@ -132,7 +129,6 @@ export function registerResults(app:App){
     await db.batch(stmts);return c.json({ok:true});
   });
   app.post("/api/admin/drivers/merge",async c=>{
-    if(!resultsOperator(c.get("email"),c.env))return c.json({error:"Operator access required"},403);
     const db=c.env.DB,x=await c.req.json().catch(()=>null);
     if(!x||typeof x.from!=="string"||typeof x.to!=="string"||x.from===x.to)return c.json({error:"Select two different drivers"},400);
     if(!db)return c.json({error:"Database not configured"},503);

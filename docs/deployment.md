@@ -34,7 +34,7 @@ The template enables `workers_dev` for simple testing. Disable it for a private 
 
 - Put non-secret variables in `wrangler.jsonc` and secret values in Cloudflare secrets or an appropriate secrets-store binding.
 - For local secrets, copy `.dev.vars.example` to the ignored `.dev.vars` and fill the actual values there.
-- Existing reusable values such as `MY_EMAIL` / `GMAIL_ALLOWLIST` may be provisioned centrally in Cloudflare when suitable, but bindings and policy are still per Worker. Never check in their actual contents.
+- Existing reusable values such as `ADMIN_ALLOWLIST` may be provisioned centrally in Cloudflare when suitable, but bindings and policy are still per Worker. Never check in their actual contents.
 - Use the shared Google Cloud project for Google API integrations where appropriate, but create a project-specific OAuth client and explicit redirect URI when required.
 - If adding D1, R2, KV, service bindings, a cron trigger, Android signing, or Google Play publication, follow its recipe and configure the live resource manually.
 
