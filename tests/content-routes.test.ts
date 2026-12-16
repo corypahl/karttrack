@@ -5,9 +5,11 @@ describe("native content migration",()=>{
  it("maps all eight legacy page URLs to distinct native destinations",()=>{
   expect(contentLinks).toHaveLength(8);
   expect(new Set(contentLinks.map(p=>p.path)).size).toBe(8);
-  for(const p of contentLinks)expect(contentPath(p.legacy)).toBe(p.path);
-  expect(contentPath("/photo6.html")).toBe("/track/photos");
-  expect(contentPath("/track2.html")).toBe("/track/layout");
+  for(const p of contentLinks){expect(contentPath(p.legacy)).toBe(p.path);expect(p.path.startsWith("/info/")).toBe(true);expect(contentPath("/"+p.group+p.path.slice("/info".length))).toBe(p.path)}
+  expect(contentPath("/racing")).toBe("/info");
+  expect(contentPath("/track")).toBe("/info");
+  expect(contentPath("/photo6.html")).toBe("/info/photos");
+  expect(contentPath("/track2.html")).toBe("/info/layout");
  });
  it("preserves all 81 original photos and their thumbnails",()=>{
   expect(manifest.albums.flatMap(a=>a.photos)).toHaveLength(81);

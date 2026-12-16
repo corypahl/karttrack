@@ -11,3 +11,5 @@ During staging, the native pages reference original media at karttrack.com. Thes
 
 ## Public motorsport design
 Public pages use a separate dark theme, full-width photographic hero sections, large uppercase headings, high-contrast red CTAs and photographic landing cards. The visual direction is inspired by modern motorsport venues, without copying a third-party brand or its photos. The admin retains its light, task-focused styling. Hero photos currently reuse source ELKT archival assets via the existing media manifest; inspect the crops and replace low-resolution archive images with owner-approved modern photos before final cutover if necessary. No additional media download dependency or database migration was introduced.
+
+The public navigation consolidates Racing and Track into Info. All eight pages now use /info/ routes; the previous /racing and /track paths, including all original .html aliases, remain supported. The Info hub groups the eight cards into Racing information and Track information. Contact stays separate.

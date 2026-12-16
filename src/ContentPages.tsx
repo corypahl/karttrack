@@ -37,7 +37,7 @@ const directions=[
 ];
 function Page({group,title,description,children}:{group:"racing"|"track";title:string;description:string;children:ReactNode}){
  const page=contentLinks.find(p=>p.title===title&&p.group===group);
- return <><PublicHero title={title} kicker={group==="racing"?"GET RACING":"AT THE TRACK"} description={description} image={pageImage(page?.path??"/"+group)}/><section className="content-page"><div className="content-breadcrumb"><a href={"/"+group}>{group==="racing"?"Racing":"Track"}</a><span aria-hidden="true"> / </span><span>{title}</span></div><div className="content-subnav" aria-label={group+" pages"}>{contentLinks.filter(p=>p.group===group).map(p=><a key={p.path} className={p.title===title?"active":""} aria-current={p.title===title?"page":undefined} href={p.path}>{p.title}</a>)}</div>{children}</section></>;
+ return <><PublicHero title={title} kicker={group==="racing"?"GET RACING":"AT THE TRACK"} description={description} image={pageImage(page?.path??"/"+group)}/><section className="content-page"><div className="content-breadcrumb"><a href="/info">Info</a><span aria-hidden="true"> / </span><span>{title}</span></div><div className="content-subnav" aria-label="Information pages">{contentLinks.map(p=><a key={p.path} className={p.title===title?"active":""} aria-current={p.title===title?"page":undefined} href={p.path}>{p.title}</a>)}</div>{children}</section></>;
 }
 function InfoCard({children}:{children:ReactNode}){return <div className="content-card">{children}</div>}
 function Photo({path,alt,caption}:{path:string;alt:string;caption?:string}){return <figure className="content-photo"><a href={mediaUrl(path)}><img src={mediaUrl(path)} alt={alt} loading="lazy"/></a>{caption&&<figcaption>{caption}</figcaption>}</figure>}
@@ -52,15 +52,15 @@ const videos=[{title:"One lap around East Lansing Kart Track",duration:"55 secon
 function Videos(){return <Page group="track" title="Videos" description="Archived videos from the original East Lansing Kart Track website."><div className="content-grid video-grid">{videos.map(v=><InfoCard key={v.title}>{v.mp4?<video controls preload="none" poster={mediaUrl(v.poster)} src={mediaUrl(v.mp4)} aria-label={v.title}/>:<Photo path={v.poster} alt="Original one-lap video thumbnail"/>}<h2>{v.title}</h2><p>{v.duration}</p><div className="controls">{v.mp4&&<a href={mediaUrl(v.mp4)} target="_blank" rel="noreferrer">MP4 ↗</a>}<a href={mediaUrl(v.wmv)} target="_blank" rel="noreferrer">Windows Media ↗</a></div>{!v.mp4&&<p className="muted">This original video is in WMV format and may require a compatible media player.</p>}</InfoCard>)}</div></Page>}
 export function ContentPage({path}:{path:string}){
  switch(path){
- case "/racing":case "/track":{const racing=path==="/racing";return <><PublicHero title={racing?"Get racing":"Track information"} kicker={racing?"GET RACING":"AT THE TRACK"} description={racing?"Explore classes, training, forms and motorcycle practice.":"Learn about the circuit, plan your visit and browse our media archive."} image={pageImage(path)}/><section className="content-page"><div className="photo-links hub-photo-links">{contentLinks.filter(p=>p.group===(racing?"racing":"track")).map(p=><PhotoLink key={p.path} href={p.path} title={p.title} description={p.description} image={pageImage(p.path)}/>)}</div></section></>}
- case "/racing/classes":return <RacingClasses/>;
- case "/racing/school":return <RacingSchool/>;
- case "/racing/forms":return <Forms/>;
- case "/racing/motorcycles":return <Motorcycles/>;
- case "/track/layout":return <TrackLayout/>;
- case "/track/directions":return <Directions/>;
- case "/track/photos":return <Photos/>;
- case "/track/videos":return <Videos/>;
+ case "/info":return <><PublicHero title="Track & racing info" kicker="EAST LANSING KART TRACK" description="Everything you need to get racing, prepare for race day and explore the track." image={pageImage(path)}/><section className="content-page info-hub">{(["racing","track"] as const).map(group=><div className="info-group" key={group}><p className="eyebrow">{group==="racing"?"GET RACING":"AT THE TRACK"}</p><h2>{group==="racing"?"Racing information":"Track information"}</h2><div className="photo-links hub-photo-links">{contentLinks.filter(p=>p.group===group).map(p=><PhotoLink key={p.path} href={p.path} title={p.title} description={p.description} image={pageImage(p.path)}/>)}</div></div>)}</section></>;
+ case "/info/classes":return <RacingClasses/>;
+ case "/info/school":return <RacingSchool/>;
+ case "/info/forms":return <Forms/>;
+ case "/info/motorcycles":return <Motorcycles/>;
+ case "/info/layout":return <TrackLayout/>;
+ case "/info/directions":return <Directions/>;
+ case "/info/photos":return <Photos/>;
+ case "/info/videos":return <Videos/>;
  case "/contact":return <><PublicHero title="Contact" kicker="EAST LANSING KART TRACK" image={pageImage(path)}/><section><p>For track or sponsorship inquiries, email info@karttrack.com.</p><a href="mailto:info@karttrack.com">Email ELKT</a></section></>;
  default:return <section><h1>Page not found</h1><a href="/">Return home</a></section>;
  }
