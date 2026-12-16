@@ -1,5 +1,5 @@
 # Owner administration
-Admin opens on Schedule. Click a calendar date, select an existing event or add a new one, and enter Date, Type and Title. The simple editor retains existing times, notes, cancellation status and points multiplier when editing; new events use default values. Delete requires confirmation and cannot remove events with linked race history.
+Admin opens on Schedule. Click a calendar date to open a popup editor. Empty dates open Add Event; a date with one event opens Edit Event; dates with several events let you select an existing event or add another. Enter Date, Type and Title, then Save to return to the calendar. The simple editor retains existing times, notes, cancellation status and points multiplier when editing; new events use default values. Delete requires confirmation and cannot remove events with linked race history.
  
 Results is for entering awarded points: select season, race date and class, then save and publish. The class selector is still required for entering points. Season Grid edits the same records. Blank clears a score; zero counts; DNF/DNS/DQ/DSQ are status values. Inline driver registration and kart correction remain available; no standalone Drivers page. Driver records are retained.
  
