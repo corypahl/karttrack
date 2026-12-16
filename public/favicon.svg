@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>East Lansing Kart Track — go-kart</title>
+<rect width="64" height="64" rx="12" fill="#15191f"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M10 43h7l6-8h17l7 8h7v7H10z" fill="#e6373d" stroke="#f5f5f3" stroke-width="2.5"/>
+<path d="M20 35v-5h8l4 5M38 35l5-9m-5 0h10" fill="none" stroke="#f5f5f3" stroke-width="3"/>
+<path d="M28 34l3-8h8l4 7" fill="#e6373d" stroke="#f5f5f3" stroke-width="2"/>
+<circle cx="34" cy="20" r="7" fill="#f5f5f3"/><path d="M34 17h6v5h-6" fill="#15191f"/>
+<circle cx="16" cy="49" r="7" fill="#15191f" stroke="#f5f5f3" stroke-width="2.5"/>
+<circle cx="48" cy="49" r="7" fill="#15191f" stroke="#f5f5f3" stroke-width="2.5"/>
+<circle cx="16" cy="49" r="2" fill="#aeb3bc"/><circle cx="48" cy="49" r="2" fill="#aeb3bc"/>
+</g></svg>

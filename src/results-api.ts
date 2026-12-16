@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import { parseGrid, validYear } from "./results-input";
 import type { Bindings } from "./worker";
 import { standings,type Group,type Round,type Entry,type Cell } from "./scoring";
+import { DEFAULT_FINISH_RULES,validateFinishRules } from "./finish-scoring";
 type App=Hono<{Bindings:Bindings;Variables:{email:string}}>;
 const yearOK=validYear;
 const labelOK=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=120;
@@ -15,6 +16,25 @@ async function editStatus(db:DB,year:number){
  return {archived,locked:archived&&!row?.edits_unlocked};
 }
 export function registerResults(app:App){
+  app.get("/api/admin/scoring/:year/finish-points",async c=>{
+    const year=Number(c.req.param("year")),db=c.env.DB;
+    if(!yearOK(year))return c.json({error:"Invalid season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const row=await db.prepare("SELECT base_points,entry_bonus FROM finish_scoring_rules WHERE year=?").bind(year).first<{base_points:string;entry_bonus:number}>();
+    if(!row)return c.json(DEFAULT_FINISH_RULES);
+    let rules=null;
+    try{rules=validateFinishRules({basePoints:JSON.parse(row.base_points),entryBonus:row.entry_bonus})}catch{/* Invalid persisted rules must not silently calculate scores. */}
+    if(!rules)return c.json({error:"Saved finishing points are invalid"},500);
+    return c.json(rules);
+  });
+  app.put("/api/admin/scoring/:year/finish-points",async c=>{
+    const year=Number(c.req.param("year")),rules=validateFinishRules(await c.req.json().catch(()=>null)),db=c.env.DB;
+    if(!yearOK(year)||!rules)return c.json({error:"Enter whole nonnegative base points and an entry bonus from 0 to 1000"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    if((await editStatus(db,year)).locked)return c.json({error:"Unlock this season before changing scoring"},409);
+    await db.batch([db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(year),db.prepare("INSERT INTO finish_scoring_rules(year,base_points,entry_bonus) VALUES(?,?,?) ON CONFLICT(year) DO UPDATE SET base_points=excluded.base_points,entry_bonus=excluded.entry_bonus").bind(year,JSON.stringify(rules.basePoints),rules.entryBonus),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.finish_rules",String(year))]);
+    return c.json(rules);
+  });
   app.get("/api/admin/seasons/:year/edit-lock",async c=>{
     const year=Number(c.req.param("year")),db=c.env.DB;
     if(!yearOK(year))return c.json({error:"Invalid season"},400);
