@@ -2,7 +2,7 @@
 React + Vite, Hono and Cloudflare Workers with D1. Replacement for https://karttrack.com; development remains separate from the existing Bluehost site.
 
 ## Foundation
-- Public home and native schedule (upcoming list by default, full-season list and calendar options); historical 2026 schedule import.
+- Public home and native schedule (upcoming list by default, full-season list and calendar options with continuous cross-year month navigation); historical 2026 schedule import.
 - Admin schedule create/edit/cancel with audit records and verified Cloudflare Access JWT + explicit email allowlist.
 - Native results and class-based scoring management; historical data import and publication require operator review. Eight Racing/Track information pages now use native content. Legacy media must be snapshotted before DNS cutover.
 - No Google Sheets runtime dependency. See [results import and scoring](docs/results.md).

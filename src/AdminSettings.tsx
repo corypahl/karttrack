@@ -1,3 +1,4 @@
+import {shiftCalendarMonth} from "./calendar-navigation";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {eventLabels,eventTypes,type RaceEvent,type EventType} from "./domain";
 import type {Group} from "./scoring";
@@ -25,7 +26,6 @@ export function CalendarAdmin({refresh,onChange}:Props){
  const [year,setYear]=useState(currentYear),[month,setMonth]=useState(Number(today.slice(5,7))-1),[selected,setSelected]=useState(today),[events,setEvents]=useState<RaceEvent[]>([]),[draft,setDraft]=useState<Omit<RaceEvent,"id">>(blank(today)),[id,setId]=useState<string|null>(null),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const dialog=useRef<HTMLDialogElement>(null);
  const [popupOpen,setPopupOpen]=useState(false);
- const years=useYears(refresh);
  useEffect(()=>{let active=true;setLoading(true);request<RaceEvent[]>("/api/events?year="+year).then(v=>{if(active)setEvents(v)}).catch(e=>{if(active)setError(msg(e))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[year,refresh]);
  function pick(date:string){setSelected(date);setDraft(blank(date));setId(null);setMessage("");setError("")}
  function openDate(date:string){
@@ -36,12 +36,12 @@ export function CalendarAdmin({refresh,onChange}:Props){
  }
  function closePopup(){dialog.current?.close();setPopupOpen(false)}
  function selectMonth(y:number,m:number){setYear(y);setMonth(m);pick(dateOf(y,m,1))}
- function move(delta:number){const d=new Date(year,month+delta,1);selectMonth(d.getFullYear(),d.getMonth())}
+ function move(delta:number){const next=shiftCalendarMonth(year,month,delta);selectMonth(next.year,next.month)}
  function edit(e:RaceEvent){setSelected(e.date);setDraft(e);setId(e.id);setMessage("");setError("")}
  async function save(e:FormEvent){e.preventDefault();setBusy(true);setError("");setMessage("");try{const saved=await request<RaceEvent>("/api/admin/events"+(id?"/"+encodeURIComponent(id):""),id?"PUT":"POST",draft);setYear(Number(saved.date.slice(0,4)));setMonth(Number(saved.date.slice(5,7))-1);setSelected(saved.date);setDraft(saved);setId(saved.id);closePopup();onChange();setMessage("Event saved and published.")}catch(e){setError(msg(e))}finally{setBusy(false)}}
  async function remove(){if(!id||!window.confirm("Delete "+draft.title+" from the schedule?"))return;setBusy(true);setError("");setMessage("");try{await request("/api/admin/events/"+encodeURIComponent(id),"DELETE");setId(null);setDraft(blank(selected));closePopup();onChange();setMessage("Event deleted.")}catch(e){setError(msg(e))}finally{setBusy(false)}}
  const start=(new Date(year,month,1).getDay()+6)%7,days=new Date(year,month+1,0).getDate();
- return <div className="admin-panel"><div className="admin-section-heading"><div><h2>Schedule</h2><p>Select any date to add or edit an event.</p></div></div><div className="calendar-toolbar"><label>Season<select disabled={busy} value={year} onChange={e=>selectMonth(+e.target.value,month)}>{[...new Set([year,...years])].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}</select></label><div className="calendar-month-controls"><button disabled={busy||year===2000&&month===0} aria-label="Previous month" onClick={()=>move(-1)}>←</button><h2>{new Date(year,month).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</h2><button disabled={busy||year===2099&&month===11} aria-label="Next month" onClick={()=>move(1)}>→</button></div><button className="calendar-today" disabled={busy} onClick={()=>{selectMonth(currentYear,Number(today.slice(5,7))-1);pick(today)}}>Today</button></div>
+ return <div className="admin-panel"><div className="admin-section-heading"><div><h2>Schedule</h2><p>Select any date to add or edit an event.</p></div></div><div className="calendar-toolbar"><div className="calendar-month-controls"><button disabled={busy||year===2000&&month===0} aria-label="Previous month" onClick={()=>move(-1)}>←</button><h2>{new Date(year,month).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</h2><button disabled={busy||year===2099&&month===11} aria-label="Next month" onClick={()=>move(1)}>→</button></div><button className="calendar-today" disabled={busy} onClick={()=>{selectMonth(currentYear,Number(today.slice(5,7))-1);pick(today)}}>Today</button></div>
  {loading?<p>Loading calendar…</p>:<div className="calendar admin-calendar">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} className="weekday">{d}</div>)}{Array.from({length:start},(_,n)=><div key={"blank"+n}/>)}{Array.from({length:days},(_,n)=>{const date=dateOf(year,month,n+1);const dayEvents=events.filter(e=>e.date===date);return <button type="button" key={date} disabled={busy} className={"day admin-day"+(date===selected?" selected-day":"")} aria-pressed={date===selected} aria-label={dateLabel(date)+", "+dayEvents.length+" events"} onClick={()=>openDate(date)}><strong>{n+1}</strong>{dayEvents.map(e=><span className={"calendar-event "+e.type} key={e.id}>{e.title}{e.points_multiplier===2?" (2×)":""}{e.status==="cancelled"?" (cancelled)":""}</span>)}</button>})}</div>}
  <Feedback error={popupOpen?"":error} message={message}/>
  <dialog ref={dialog} className="event-popup" aria-labelledby="event-popup-heading" onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>{setPopupOpen(false);setError("")}}>
