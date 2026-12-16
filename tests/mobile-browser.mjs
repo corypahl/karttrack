@@ -39,6 +39,7 @@ async function configure(page){
   else if(p==="/api/seasons")data=[year,year-1];
   else if(p==="/api/events")data=Number(url.searchParams.get("year"))===year?events:[];
   else if(p==="/api/results"||p==="/api/admin/results")data=[group,historical];
+  else if(p==="/api/classes")data=[group,historical].map(g=>({year:g.year,class_id:g.class_id,name:g.name,specs:{cycle:"4-cycle",age:"15+ years",weight:"365 lbs",engine:"Black slide",tires:"MG Reds",engine_weights:"Example engine: 365 lbs",notes:"Example class requirement"}}));
   else if(/^\/api\/(admin\/)?results\/\d+\/class-a$/.test(p))data={group:p.includes("/"+(year-1)+"/")?historical:group,rounds,entries};
   else if(p==="/api/admin/drivers")data=directory;
   else if(p.endsWith("/edit-lock")){const old=p.includes("/"+(year-1)+"/");data={archived:old,locked:old}}
@@ -74,6 +75,7 @@ try{
     if(width<=650)await visible(page.locator(".calendar-month-agenda"));
     await checkWidth(page,width+" schedule calendar");
    }
+   if(path==="/info/classes")await visible(page.locator(".racing-class-grid .content-card").first());
    if(path==="/results"){
     await visible(page.locator(".public-standings"));
     if(width<=650){
@@ -120,6 +122,10 @@ try{
   await visible(page.locator(".classes-grid"));
   await visible(page.locator(".classes-grid .class-row").first());
   await checkWidth(page,width+" racing classes");
+  await page.locator(".classes-grid .class-row").first().getByRole("button",{name:"Edit",exact:true}).click();
+  await visible(page.getByLabel("Minimum weight"));
+  assert.equal(await page.getByLabel("Minimum weight").inputValue(),"365 lbs");
+  await checkWidth(page,width+" class specifications editor");
   await page.getByRole("button",{name:"Scoring",exact:true}).click();
   await visible(page.locator(".finish-rule-grid"));
   await checkWidth(page,width+" scoring");

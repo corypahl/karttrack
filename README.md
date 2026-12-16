@@ -23,3 +23,5 @@ Import race records by season/class; reconcile every published total; add native
 
 ## Mobile verification
 The public and admin layouts support narrow phones, tablets and desktop. See `docs/mobile-checklist.md` for the responsive browser test and manual acceptance checklist.
+
+The Info Racing Classes directory and admin class editor use the same season-specific class registrations as Results. Apply migration 0008 before deploying the shared directory.
