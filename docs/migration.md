@@ -1,0 +1,4 @@
+# Migration notes
+Public source: https://karttrack.com/schedule.html and https://karttrack.com/results.html. Existing schedule calendar published through Google Sheets; 2026 dates seeded in D1. Events on the same day are separate rows. Original spreadsheets remain unchanged.
+The 2026 Kids Karts workbook uses the highest 11 of 13 score columns, and published race points are already awarded values. Do not multiply imported points again. Confirm every class, tie rules, championship eligibility, missing versus zero points, postponed races and older seasons before publishing standings. Keep historical driver data out of this public repository; import directly to D1 using operator-reviewed files and reconcile totals before enabling public results.
+The public homepage uses a new typographic mark and dark/red palette pending branding and photo migration. Existing track info links are temporary staging links, not a production cutover solution.
