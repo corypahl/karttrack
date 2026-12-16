@@ -64,6 +64,11 @@ try{
    await visible(page.locator("main h1").first());
    if(path==="/schedule"){
     await visible(page.locator(".public-schedule .events"));
+    await visible(page.locator(".race-day-schedule"));
+    assert.equal(await page.locator(".race-day-card").count(),2);
+    assert.equal(await page.locator(".race-day-timeline li").count(),6);
+    assert.equal(await page.locator(".race-day-start strong").textContent(),"Racing begins");
+    await checkWidth(page,width+" race day timetable");
     await page.getByRole("button",{name:"Calendar view"}).click();
     await visible(page.locator(".public-calendar"));
     if(width<=650)await visible(page.locator(".calendar-month-agenda"));

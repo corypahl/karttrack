@@ -73,3 +73,21 @@
 
 /* Contact: direct actions, equal-height cards and readable contact details. */
 .public-site .contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0 42px}.public-site .contact-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:28px;background:var(--panel);border:1px solid var(--edge);border-top:3px solid var(--red);border-radius:4px}.public-site .contact-icon{width:32px;height:32px;color:var(--accent);margin-bottom:16px}.public-site .contact-card h3{font-size:24px;font-weight:900;text-transform:uppercase;letter-spacing:-.025em;margin:0 0 10px}.public-site .contact-card p{color:var(--muted);margin:0 0 18px}.public-site .contact-detail{display:block;font-size:clamp(16px,1.8vw,20px);font-style:normal;font-weight:750;line-height:1.45;overflow-wrap:anywhere;color:var(--copy);margin:0 0 24px}.public-site .contact-card .primary{margin-top:auto}.public-site .contact-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding-top:30px;border-top:1px solid var(--edge)}.public-site .contact-bottom>div{padding:26px;background:var(--panel);border:1px solid var(--edge);border-radius:4px}.public-site .contact-bottom h2{font-size:clamp(23px,3vw,34px)}.public-site .contact-bottom p:not(.eyebrow){color:var(--muted)}.public-site .contact-bottom .secondary{display:inline-block;font-weight:750;text-transform:uppercase;letter-spacing:.05em;border-radius:3px;padding:12px 18px}@media(max-width:850px){.public-site .contact-grid{grid-template-columns:1fr}.public-site .contact-bottom{grid-template-columns:1fr}.public-site .contact-card{padding:22px}}
+
+/* Race weekend timetable: scan times and activities without reading a paragraph. */
+.public-site .race-day-schedule{margin-top:32px;padding:clamp(16px,3vw,30px);background:#14161a;border-color:var(--edge)}
+.public-site .race-day-schedule h2{font-size:clamp(25px,3.8vw,40px);margin:6px 0 22px}
+.public-site .race-day-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:16px;align-items:start}
+.public-site .race-day-card{min-width:0;background:var(--panel-raised);border:1px solid var(--edge);border-radius:4px;overflow:hidden}
+.public-site .race-day-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;padding:14px 16px;background:#292c32;border-left:4px solid var(--red)}
+.public-site .race-day-header h3{margin:0;text-transform:uppercase;font-weight:900;font-size:19px;letter-spacing:.015em}
+.public-site .race-day-header span{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.public-site .race-day-timeline{margin:0;padding:0;list-style:none}
+.public-site .race-day-timeline li{display:grid;grid-template-columns:minmax(0,112px) minmax(0,1fr);gap:12px;align-items:center;padding:13px 16px;border-top:1px solid var(--edge);min-height:52px}
+.public-site .race-day-time{font-size:14px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.public-site .race-day-timeline strong{font-size:16px;line-height:1.35;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.public-site .race-day-start{background:#351a20;box-shadow:inset 4px 0 var(--accent)}
+.public-site .race-day-start .race-day-time,.public-site .race-day-start strong{color:#ff9094}
+.public-site .race-day-note{margin:16px 0 0;font-size:13px;color:var(--muted)}
+@media(max-width:760px){.public-site .race-day-grid{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-width:400px){.public-site .race-day-schedule{padding:12px}.public-site .race-day-header{padding:12px}.public-site .race-day-timeline li{grid-template-columns:minmax(0,100px) minmax(0,1fr);gap:8px;padding:12px}.public-site .race-day-time{font-size:13px}.public-site .race-day-timeline strong{font-size:15px}}
