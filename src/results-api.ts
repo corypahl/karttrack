@@ -16,6 +16,7 @@ export function registerResults(app:App){
     app.get(prefix+"/:year/:classId",async c=>{
       const year=Number(c.req.param("year")),classId=c.req.param("classId"),db=c.env.DB;
       if(!yearOK(year))return c.json({error:"Invalid year"},400);
+      if(!classId)return c.json({error:"Class is required"},400);
       if(!db)return c.json({error:"Database not configured"},503);
       const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?"+(admin?"":" AND sc.published=1")).bind(year,classId).first<Group>();
       if(!group)return c.json({error:"Results not found"},404);
