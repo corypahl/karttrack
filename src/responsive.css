@@ -1,0 +1,140 @@
+/* Last-loaded responsive rules shared by public and administrative routes.
+   Do not suppress document overflow: only intentionally wide tables scroll. */
+.site-shell,.site-shell main,.site-shell section,.site-shell .admin-panel{min-width:0;max-width:100%}
+.site-shell :is(img,video,svg){max-width:100%}
+.site-shell :is(input,select,textarea,button,fieldset,form){min-width:0;max-width:100%}
+.site-shell :is(button,select,input:not([type=checkbox]):not([type=radio]),textarea){min-height:44px}
+.site-shell button{white-space:normal;overflow-wrap:anywhere}
+.site-shell :is(h1,h2,h3,p,address,a){overflow-wrap:anywhere}
+.site-shell .controls>*{min-width:0;max-width:100%}
+.site-shell .results-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+.site-shell .results-scroll:focus-visible{outline:3px solid #d18c23;outline-offset:2px}
+.site-shell .results-scroll .results-table{width:100%}
+.site-shell .skip-link{position:absolute;z-index:20;top:8px;left:8px;padding:12px;background:white;color:#15191f;transform:translateY(-150%)}
+.site-shell .skip-link:focus{transform:none}
+.site-shell .calendar-mobile-count,.site-shell .calendar-month-agenda,.site-shell .mobile-results-toggle,.site-shell .table-scroll-hint,.site-shell .mobile-field-label{display:none}
+.owner-admin .finish-list{margin:16px 0;min-width:0}
+.owner-admin .finish-list-heading,.owner-admin .finish-row{display:grid;grid-template-columns:52px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:12px}
+.owner-admin .finish-list-heading{background:#15191f;color:white;font-size:13px;font-weight:700;border-radius:6px 6px 0 0}
+.owner-admin .finish-list-rows{list-style:none;padding:0;margin:0}
+.owner-admin .finish-row{border:1px solid #ddd;border-top:0;background:white}
+.owner-admin .finish-row:nth-child(even){background:#fafafa}
+.owner-admin .finish-row :is(select,input){width:100%;font-size:16px}
+.owner-admin .finish-calculated{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.owner-admin .finish-row label{margin:0}
+.owner-admin .finish-rules-form{margin-top:16px}
+.owner-admin .finish-rules-form fieldset{padding:16px}
+.owner-admin .finish-rules-form .finish-rule-grid input{max-width:100%}
+.owner-admin .event-popup input[type=checkbox]{width:22px;height:22px;min-height:0;flex-shrink:0}
+.owner-admin .kart-editor{min-width:190px}
+.owner-admin .save-bar{z-index:2}
+.owner-admin .class-row .controls{flex-shrink:0}
+@media(max-width:900px){
+ .site-shell .brand{min-width:0}
+ .site-shell .brand span:last-child{min-width:0}
+ .site-shell header>nav{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .site-shell header>nav a{display:flex;justify-content:center;align-items:center;text-align:center;min-height:44px;padding:8px 3px;font-size:13px;letter-spacing:0}
+ .site-shell .header-cta{display:none}
+ .public-site .content-subnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .public-site .content-subnav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0}
+ .owner-admin .entry-mode-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .owner-admin .entry-mode-controls button{min-height:48px;padding:8px}
+ .owner-admin .table-scroll-hint{display:block;color:#60656e;font-size:13px;margin:12px 0 4px}
+ .owner-admin .table-scroll-hint+.results-scroll{margin-top:6px}
+ .owner-admin .owner-grid th,.owner-admin .owner-grid td{padding:8px}
+}
+@media(max-width:650px){
+ .site-shell header{padding:12px 14px;gap:8px}
+ .site-shell header>nav a{font-size:11px;letter-spacing:0;white-space:normal}
+ .site-shell .brand strong{font-size:23px}
+ .site-shell .footer-inner>div{min-width:0;max-width:100%}
+ .public-site .racing-hero:not(.racing-hero-home){min-height:230px}
+ .public-site .racing-hero-home{min-height:clamp(400px,65svh,520px)}
+ .public-site .racing-hero-inner{padding-top:36px;padding-bottom:36px}
+ .public-site .racing-hero h1{font-size:clamp(34px,9vw,52px);line-height:1.02;overflow-wrap:normal}
+ .public-site .racing-hero-home h1{font-size:clamp(38px,10vw,62px)}
+ .public-site .hero-description{font-size:16px;margin-bottom:20px}
+ .public-site .hero-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .public-site .hero-actions a{justify-content:center;text-align:center;min-height:48px;gap:6px;padding:12px 8px;letter-spacing:0}
+ .public-site .track-facts strong{font-size:clamp(12px,3.5vw,20px)}
+ .public-site .track-facts span{line-height:1.3}
+ .public-site .schedule-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .public-site .schedule-view-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+ .public-site .schedule-view-toggle button{white-space:normal;min-width:0;padding:10px 6px;font-size:14px}
+ .public-site .event{display:grid;grid-template-columns:minmax(65px,auto) minmax(0,1fr);gap:8px 12px;align-items:start}
+ .public-site .event>div{min-width:0}
+ .public-site .event>.tag{grid-column:2}
+ .site-shell .calendar{gap:3px}
+ .site-shell .calendar .day,.owner-admin .admin-calendar .admin-day{min-width:0;min-height:48px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:14px;line-height:1.2}
+ .site-shell .calendar .weekday{font-size:11px;min-width:0}
+ .site-shell .calendar .calendar-event{display:none}
+ .site-shell .calendar-mobile-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#b51f26;color:white;font-weight:700;font-size:11px}
+ .site-shell .calendar-month-agenda{display:block;margin-top:20px}
+ .site-shell .calendar-month-agenda h3{margin-bottom:12px}
+ .site-shell .calendar-toolbar .calendar-month-controls{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+ .site-shell .calendar-toolbar .calendar-month-controls h2{min-width:0;font-size:20px;line-height:1.2}
+ .public-site .public-results .section-head>.controls{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2fr);gap:8px}
+ .public-site .public-results select{width:100%;font-size:16px;text-overflow:ellipsis}
+ .public-site .mobile-results-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+ .public-site .mobile-results-toggle button{width:100%}
+ .public-site .public-standings:not(.show-rounds) .round-column{display:none}
+ .public-site .public-standings:not(.show-rounds) .results-table{white-space:normal;table-layout:fixed}
+ .public-site .public-standings:not(.show-rounds) :is(th,td){padding:9px 6px;font-size:14px;overflow-wrap:anywhere}
+ .public-site .public-standings:not(.show-rounds) :is(th,td):nth-child(1){width:40px}
+ .public-site .public-standings:not(.show-rounds) :is(th,td):nth-child(2){width:44px}
+ .public-site .public-standings:not(.show-rounds) :is(th,td):last-child{width:65px}
+ .public-site .content-subnav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .public-site .content-subnav a{padding:8px;font-size:14px}
+ .public-site .content-grid{grid-template-columns:minmax(0,1fr)}
+ .public-site .content-card,.public-site .content-photo{min-width:0;padding:16px}
+ .public-site .class-specs{grid-template-columns:minmax(0,90px) minmax(0,1fr);gap:8px}
+ .public-site .photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .public-site .contact-card .primary,.public-site .contact-bottom :is(.primary,.secondary){width:100%;text-align:center;min-height:44px}
+ .public-site .contact-bottom>div{min-width:0;padding:18px}
+ .owner-admin{padding:24px 12px}
+ .owner-admin .owner-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .owner-admin .owner-tabs button{font-size:15px}
+ .owner-admin .owner-filters,.owner-admin .admin-surface,.owner-admin .classes-grid>form,.owner-admin .scoring-form{padding:12px}
+ .owner-admin .admin-section-heading>label{width:100%}
+ .owner-admin .season-lock{display:grid;grid-template-columns:minmax(0,1fr);padding:12px}
+ .owner-admin .season-lock button{width:100%}
+ .owner-admin .entry-mode-controls{gap:6px}
+ .owner-admin .entry-mode-controls button{font-size:13px;line-height:1.25}
+ .owner-admin .finish-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .owner-admin .finish-controls label{grid-column:1/-1;max-width:none}
+ .owner-admin .finish-controls>div{min-width:0;font-size:14px}
+ .owner-admin .finish-list-heading{display:none}
+ .owner-admin .finish-list-rows{display:grid;gap:10px}
+ .owner-admin .finish-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border:1px solid #d5d5d5;border-radius:8px}
+ .owner-admin .finish-rank,.owner-admin .finish-driver{grid-column:1/-1}
+ .owner-admin .finish-rank{font-size:18px}
+ .owner-admin .mobile-field-label{display:block;font-size:13px;font-weight:650;color:#60656e;line-height:1.25}
+ .owner-admin .finish-rank .mobile-field-label{display:inline;font-size:16px;color:inherit}
+ .owner-admin .finish-calculated strong{display:block;font-size:19px;padding-top:6px}
+ .owner-admin .finish-row label select{min-width:0;max-width:100%}
+ .owner-admin .finish-review{display:grid;grid-template-columns:minmax(0,1fr)}
+ .owner-admin .save-bar{bottom:0;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .owner-admin .save-bar button{width:100%;font-size:16px}
+ .owner-admin .class-copy-heading{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .owner-admin .class-row{align-items:center;gap:10px}
+ .owner-admin .class-row strong{flex:1 1 100%}
+ .owner-admin .class-row .controls{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-admin .scoring-form fieldset,.owner-admin .finish-rules-form fieldset{padding:12px}
+ .owner-admin .finish-rule-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .owner-admin .finish-rules-form .controls{display:grid;grid-template-columns:minmax(0,1fr)}
+ .owner-admin .event-popup{width:calc(100% - 20px);max-width:520px;max-height:calc(100dvh - 20px);padding:14px}
+ .owner-admin .event-popup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .owner-admin .event-popup-actions .delete-button{grid-column:1/-1}
+ .owner-admin .event-popup-list{padding:8px}
+ .owner-admin .driver-matches button{width:100%;text-align:left}
+}
+@media(max-width:350px){
+ .site-shell header{padding-inline:10px}
+ .site-shell header>nav{gap:2px}
+ .site-shell header>nav a{font-size:10px}
+ .public-site section,.public-site .racing-hero-inner{padding-inline:12px}
+ .public-site .racing-hero-home h1{font-size:36px}
+ .public-site .hero-actions{grid-template-columns:minmax(0,1fr)}
+ .owner-admin .entry-mode-controls{grid-template-columns:minmax(0,1fr)}
+ .owner-admin .finish-row{padding:9px;gap:8px}
+}

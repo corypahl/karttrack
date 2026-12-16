@@ -20,3 +20,6 @@ Node 22+, npm install, npm run check. For the local D1 database run `npx wrangle
 
 ## Remaining
 Import race records by season/class; reconcile every published total; add native results entry and standings, announcements, sponsors, content and media; snapshot legacy media; migrate remaining announcements and sponsors; final owner acceptance and DNS/email preservation. See docs/migration.md.
+
+## Mobile verification
+The public and admin layouts support narrow phones, tablets and desktop. See `docs/mobile-checklist.md` for the responsive browser test and manual acceptance checklist.
