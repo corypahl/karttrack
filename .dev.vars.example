@@ -1,0 +1,3 @@
+# Local Wrangler secrets: copy this to .dev.vars if the project adds secrets.
+# Real values MUST NOT be committed.
+# EXAMPLE_API_TOKEN="replace-me"
