@@ -5,13 +5,35 @@ import { standings,type Group,type Round,type Entry,type Cell } from "./scoring"
 type App=Hono<{Bindings:Bindings;Variables:{email:string}}>;
 const yearOK=validYear;
 const labelOK=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=120;
-const groupSql="SELECT sc.year,sc.class_id,COALESCE(sc.display_name,c.name) AS name,sc.scores_counted,sc.published,sc.historical FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.scores_counted IS NOT NULL";
+const archivedSql="(s.year<CAST(strftime('%Y','now','-5 hours') AS INTEGER) OR EXISTS(SELECT 1 FROM season_classes h WHERE h.year=s.year AND h.historical=1))";
+const groupSql="SELECT sc.year,sc.class_id,COALESCE(sc.display_name,c.name) AS name,sc.scores_counted,sc.published,sc.historical,CASE WHEN "+archivedSql+" THEN 1 ELSE 0 END AS archived,CASE WHEN "+archivedSql+" AND s.edits_unlocked=0 THEN 1 ELSE 0 END AS locked FROM season_classes sc JOIN classes c ON c.id=sc.class_id JOIN seasons s ON s.year=sc.year WHERE sc.scores_counted IS NOT NULL";
+const hasResults=" AND EXISTS(SELECT 1 FROM season_entries e WHERE e.year=sc.year AND e.class_id=sc.class_id AND (e.published_total IS NOT NULL OR (e.published_total_raw IS NOT NULL AND trim(e.published_total_raw)!='') OR EXISTS(SELECT 1 FROM race_results rr WHERE rr.entry_id=e.id)))";
+type DB=NonNullable<Bindings["DB"]>;
+async function editStatus(db:DB,year:number){
+ const row=await db.prepare("SELECT s.edits_unlocked,CASE WHEN "+archivedSql+" THEN 1 ELSE 0 END AS archived FROM seasons s WHERE s.year=?").bind(year).first<{edits_unlocked:number;archived:number}>();
+ const archived=row?!!row.archived:year<Number(new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"America/Detroit"}).format(new Date()));
+ return {archived,locked:archived&&!row?.edits_unlocked};
+}
 export function registerResults(app:App){
+  app.get("/api/admin/seasons/:year/edit-lock",async c=>{
+    const year=Number(c.req.param("year")),db=c.env.DB;
+    if(!yearOK(year))return c.json({error:"Invalid season"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    return c.json(await editStatus(db,year));
+  });
+  app.put("/api/admin/seasons/:year/edit-lock",async c=>{
+    const year=Number(c.req.param("year")),x=await c.req.json().catch(()=>null),db=c.env.DB;
+    if(!yearOK(year)||!x||typeof x.unlocked!=="boolean")return c.json({error:"Invalid season or lock setting"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    if(!(await editStatus(db,year)).archived)return c.json({error:"This season is not archived"},409);
+    await db.batch([db.prepare("INSERT INTO seasons(year,edits_unlocked) VALUES(?,?) ON CONFLICT(year) DO UPDATE SET edits_unlocked=excluded.edits_unlocked").bind(year,x.unlocked?1:0),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),x.unlocked?"season.unlock":"season.lock",String(year))]);
+    return c.json(await editStatus(db,year));
+  });
   for(const admin of [false,true]){
     const prefix=admin?"/api/admin/results":"/api/results";
     app.get(prefix,async c=>{
       const db=c.env.DB;if(!db)return c.json({error:"Database not configured"},503);
-      const rows=await db.prepare(groupSql+(admin?"":" AND sc.published=1")+" ORDER BY sc.year DESC,name COLLATE NOCASE").all<Group>();
+      const rows=await db.prepare(groupSql+(admin?"":" AND sc.published=1"+hasResults)+" ORDER BY sc.year DESC,name COLLATE NOCASE").all<Group>();
       return c.json(rows.results);
     });
     app.get(prefix+"/:year/:classId",async c=>{
@@ -23,7 +45,7 @@ export function registerResults(app:App){
       if(!group)return c.json({error:"Results not found"},404);
       const [rounds,entries,cells]=await Promise.all([
         db.prepare("SELECT r.id,r.ordinal,CASE WHEN r.event_id IS NOT NULL AND sc.historical=0 THEN e.date ELSE r.label END AS label,r.event_id FROM scoring_rounds r JOIN season_classes sc ON sc.year=r.year AND sc.class_id=r.class_id LEFT JOIN events e ON e.id=r.event_id WHERE r.year=? AND r.class_id=? ORDER BY CASE WHEN sc.historical=0 THEN e.date END,r.ordinal").bind(year,classId).all<Round>(),
-        db.prepare("SELECT e.id,e.driver_id,COALESCE(e.source_name,d.name) AS name,e.kart_number,e.source_row,e.published_total,e.published_total_raw FROM season_entries e JOIN drivers d ON d.id=e.driver_id WHERE e.year=? AND e.class_id=?").bind(year,classId).all<Entry>(),
+        db.prepare("SELECT e.id,e.driver_id,COALESCE(e.source_name,d.name) AS name,e.kart_number,e.source_row,CASE WHEN e.totals_recalculated=0 THEN e.published_total END AS published_total,CASE WHEN e.totals_recalculated=0 THEN e.published_total_raw END AS published_total_raw FROM season_entries e JOIN drivers d ON d.id=e.driver_id WHERE e.year=? AND e.class_id=?").bind(year,classId).all<Entry>(),
         db.prepare("SELECT s.round_id,s.entry_id,s.points,s.raw FROM race_results s JOIN scoring_rounds r ON r.id=s.round_id JOIN season_entries e ON e.id=s.entry_id AND e.year=r.year AND e.class_id=r.class_id WHERE r.year=? AND r.class_id=?").bind(year,classId).all<Cell>()
       ]);
       return c.json({group,rounds:rounds.results,entries:standings(entries.results,rounds.results,cells.results,group.scores_counted,!!group.historical)});
@@ -33,6 +55,7 @@ export function registerResults(app:App){
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!x||!yearOK(x.year)||!labelOK(x.name))return c.json({error:"Enter a valid season and class name"},400);
     if(!db)return c.json({error:"Database not configured"},503);
+    if((await editStatus(db,x.year)).locked)return c.json({error:"Unlock this season before adding classes"},409);
     const name=x.name.trim().replace(/\s+/g," ");
     if(await db.prepare("SELECT sc.class_id FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.year=? AND lower(COALESCE(sc.display_name,c.name))=lower(?)").bind(x.year,name).first())return c.json({error:"Class already exists in this season"},409);
     const existing=await db.prepare("SELECT id FROM classes WHERE lower(name)=lower(?) ORDER BY id LIMIT 1").bind(name).first<{id:string}>();
@@ -51,7 +74,7 @@ export function registerResults(app:App){
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
-    if(group.historical)return c.json({error:"Historical class names are locked"},409);
+    if(group.locked)return c.json({error:"Unlock this season before editing classes"},409);
     const name=x.name.trim().replace(/\s+/g," ");
     if(await db.prepare("SELECT sc.class_id FROM season_classes sc JOIN classes c ON c.id=sc.class_id WHERE sc.year=? AND sc.class_id<>? AND lower(COALESCE(sc.display_name,c.name))=lower(?)").bind(year,id,name).first())return c.json({error:"Class already exists in this season"},409);
     await db.batch([db.prepare("UPDATE season_classes SET display_name=? WHERE year=? AND class_id=?").bind(name,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.rename",year+":"+id)]);
@@ -63,8 +86,9 @@ export function registerResults(app:App){
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
-    if(group.historical||await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=? UNION ALL SELECT id FROM scoring_rounds WHERE year=? AND class_id=? LIMIT 1").bind(year,id,year,id).first())return c.json({error:"Cannot delete a class with drivers or race history"},409);
-    await db.batch([db.prepare("DELETE FROM season_classes WHERE year=? AND class_id=?").bind(year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.delete",year+":"+id)]);
+    if(group.locked)return c.json({error:"Unlock this season before deleting classes"},409);
+    if(await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=? LIMIT 1").bind(year,id).first())return c.json({error:"Cannot delete a class with registered drivers or race results"},409);
+    await db.batch([db.prepare("DELETE FROM scoring_rounds WHERE year=? AND class_id=?").bind(year,id),db.prepare("DELETE FROM season_classes WHERE year=? AND class_id=?").bind(year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.class.delete",year+":"+id)]);
     return c.json({ok:true});
   });
   app.get("/api/admin/scoring/:year",async c=>{
@@ -74,14 +98,14 @@ export function registerResults(app:App){
     const season=await db.prepare("SELECT scores_counted FROM seasons WHERE year=?").bind(year).first<{scores_counted:number|null}>();
     const groups=await db.prepare(groupSql+" AND sc.year=? ORDER BY name").bind(year).all<Group>();
     const rules=[...new Set(groups.results.map(g=>g.scores_counted))];
-    return c.json({count:rules.length===1?rules[0]:season?.scores_counted??0,mixed:rules.length>1,historical:groups.results.some(g=>!!g.historical),groups:groups.results});
+    return c.json({count:rules.length===1?rules[0]:season?.scores_counted??0,mixed:rules.length>1,historical:groups.results.some(g=>!!g.historical),...(await editStatus(db,year)),groups:groups.results});
   });
   app.put("/api/admin/scoring/:year",async c=>{
     const year=Number(c.req.param("year")),x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!yearOK(year)||!x||!Number.isInteger(x.count)||x.count<0||x.count>100)return c.json({error:"Select all races or enter a number from 1 to 100"},400);
     if(!db)return c.json({error:"Database not configured"},503);
-    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND historical=1 LIMIT 1").bind(year).first())return c.json({error:"Historical season scoring is locked"},409);
-    await db.batch([db.prepare("INSERT INTO seasons(year,scores_counted) VALUES(?,?) ON CONFLICT(year) DO UPDATE SET scores_counted=excluded.scores_counted").bind(year,x.count),db.prepare("UPDATE season_classes SET scores_counted=? WHERE year=? AND historical=0 AND scores_counted IS NOT NULL").bind(x.count,year),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.season.update",String(year))]);
+    if((await editStatus(db,year)).locked)return c.json({error:"Unlock this season before changing scoring"},409);
+    await db.batch([db.prepare("INSERT INTO seasons(year,scores_counted) VALUES(?,?) ON CONFLICT(year) DO UPDATE SET scores_counted=excluded.scores_counted").bind(year,x.count),db.prepare("UPDATE season_entries SET totals_recalculated=1 WHERE year=? AND class_id IN (SELECT class_id FROM season_classes WHERE year=? AND historical=1 AND scores_counted<>?)").bind(year,year,x.count),db.prepare("UPDATE season_classes SET scores_counted=? WHERE year=? AND scores_counted IS NOT NULL").bind(x.count,year),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.season.update",String(year))]);
     return c.json({ok:true});
   });
   app.put("/api/admin/results/:year/:classId/settings",async c=>{
@@ -104,7 +128,7 @@ export function registerResults(app:App){
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!x||!yearOK(x.year)||!yearOK(x.from)||x.from>=x.year)return c.json({error:"Select an earlier season"},400);
     if(!db)return c.json({error:"Database not configured"},503);
-    if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND historical=1 LIMIT 1").bind(x.year).first())return c.json({error:"Historical seasons are locked"},409);
+    if((await editStatus(db,x.year)).locked)return c.json({error:"Unlock this season before copying classes"},409);
     const source=await db.prepare(groupSql+" AND sc.year=?").bind(x.from).all<Group>();
     if(!source.results.length)return c.json({error:"No classes in the source season"},400);
     const target=await db.prepare(groupSql+" AND sc.year=?").bind(x.year).all<Group>();
@@ -126,6 +150,7 @@ export function registerResults(app:App){
     const x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!x||!yearOK(x.year)||!yearOK(x.from)||x.year<=x.from||typeof x.copy_drivers!=="boolean")return c.json({error:"Invalid season"},400);
     if(!db)return c.json({error:"Database not configured"},503);
+    if((await editStatus(db,x.year)).locked)return c.json({error:"Unlock this season before copying classes"},409);
     if(await db.prepare("SELECT class_id FROM season_classes WHERE year=? LIMIT 1").bind(x.year).first())return c.json({error:"Season already started"},409);
     if(!await db.prepare("SELECT class_id FROM season_classes WHERE year=? AND scores_counted IS NOT NULL LIMIT 1").bind(x.from).first())return c.json({error:"No classes in previous season"},400);
     const stmts=[db.prepare("INSERT OR IGNORE INTO seasons(year) VALUES(?)").bind(x.year),db.prepare("INSERT INTO season_classes(year,class_id,scores_counted,display_name) SELECT ?,class_id,COALESCE((SELECT scores_counted FROM seasons WHERE year=?),scores_counted),display_name FROM season_classes WHERE year=? AND scores_counted IS NOT NULL").bind(x.year,x.year,x.from)];
@@ -139,7 +164,7 @@ export function registerResults(app:App){
     if(!db)return c.json({error:"Database not configured"},503);
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
-    if(group.historical)return c.json({error:"Historical records are read-only"},409);
+    if(group.locked)return c.json({error:"Unlock this season before editing results"},409);
     const eid=crypto.randomUUID();let driverId:string;
     const stmts:ReturnType<typeof db.prepare>[]=[];
     if(typeof x.driver_id==="string"&&x.driver_id){
@@ -161,7 +186,8 @@ export function registerResults(app:App){
     const year=Number(c.req.param("year")),id=c.req.param("classId"),entry=c.req.param("entryId"),x=await c.req.json().catch(()=>null),db=c.env.DB;
     if(!yearOK(year)||!x||typeof x.kart_number!=="string"||x.kart_number.trim().length>30)return c.json({error:"Invalid kart number"},400);
     if(!db)return c.json({error:"Database not configured"},503);
-    const match=await db.prepare("SELECT e.id FROM season_entries e JOIN season_classes sc ON sc.year=e.year AND sc.class_id=e.class_id WHERE e.id=? AND e.year=? AND e.class_id=? AND sc.historical=0").bind(entry,year,id).first();
+    if((await editStatus(db,year)).locked)return c.json({error:"Unlock this season before editing kart numbers"},409);
+    const match=await db.prepare("SELECT e.id FROM season_entries e JOIN season_classes sc ON sc.year=e.year AND sc.class_id=e.class_id WHERE e.id=? AND e.year=? AND e.class_id=?").bind(entry,year,id).first();
     if(!match)return c.json({error:"Editable entry not found"},404);
     await db.batch([db.prepare("UPDATE season_entries SET kart_number=? WHERE id=?").bind(x.kart_number.trim(),entry),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.entry.kart",entry)]);
     return c.json({ok:true});
@@ -173,6 +199,7 @@ export function registerResults(app:App){
     const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
     if(!group)return c.json({error:"Class not found"},404);
     if(group.historical)return c.json({error:"Historical records are read-only"},409);
+    if(group.historical)return c.json({error:"Edit imported results using their original round columns"},409);
     const roster=await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=?").bind(year,id).all<{id:string}>();
     const ids=new Set(roster.results.map(e=>e.id));
     if(x.changes.some(change=>!ids.has(change.entry_id)))return c.json({error:"A driver is not registered in this class"},400);
@@ -194,6 +221,27 @@ export function registerResults(app:App){
     }
     stmts.push(db.prepare("UPDATE season_classes SET published=1 WHERE year=? AND class_id=? AND EXISTS(SELECT 1 FROM scoring_rounds r JOIN race_results rr ON rr.round_id=r.id WHERE r.year=? AND r.class_id=?)").bind(year,id,year,id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.grid.publish",year+":"+id));
     await db.batch(stmts);return c.json({ok:true});
+  });
+  app.put("/api/admin/results/:year/:classId/historical-grid",async c=>{
+    const year=Number(c.req.param("year")),id=c.req.param("classId"),x=parseGrid(await c.req.json().catch(()=>null),"round_id"),db=c.env.DB;
+    if(!yearOK(year)||!x)return c.json({error:"Enter whole nonnegative points, a blank, or DNF, DNS, DQ or DSQ"},400);
+    if(!db)return c.json({error:"Database not configured"},503);
+    const group=await db.prepare(groupSql+" AND sc.year=? AND sc.class_id=?").bind(year,id).first<Group>();
+    if(!group)return c.json({error:"Class not found"},404);
+    if(!group.historical||group.locked)return c.json({error:"Unlock the historical season before editing its rounds"},409);
+    const roster=await db.prepare("SELECT id FROM season_entries WHERE year=? AND class_id=?").bind(year,id).all<{id:string}>();
+    const rounds=await db.prepare("SELECT id FROM scoring_rounds WHERE year=? AND class_id=?").bind(year,id).all<{id:string}>();
+    const entries=new Set(roster.results.map(e=>e.id)),roundIds=new Set(rounds.results.map(r=>r.id));
+    if(x.changes.some(v=>!entries.has(v.entry_id)||!roundIds.has(v.event_id)))return c.json({error:"Every score must belong to this season and class"},400);
+    const stmts:ReturnType<typeof db.prepare>[]=[];
+    for(const v of x.changes){
+      stmts.push(v.score?db.prepare("INSERT INTO race_results(round_id,entry_id,points,raw) VALUES(?,?,?,?) ON CONFLICT(round_id,entry_id) DO UPDATE SET points=excluded.points,raw=excluded.raw").bind(v.event_id,v.entry_id,v.score.points,v.score.raw):db.prepare("DELETE FROM race_results WHERE round_id=? AND entry_id=?").bind(v.event_id,v.entry_id));
+    }
+    // Keep the imported totals in storage; only edited rows switch to derived totals.
+    for(const eid of new Set(x.changes.map(v=>v.entry_id)))stmts.push(db.prepare("UPDATE season_entries SET totals_recalculated=1 WHERE id=?").bind(eid));
+    stmts.push(db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"scoring.historical.correct",year+":"+id));
+    await db.batch(stmts);
+    return c.json({ok:true});
   });
   app.post("/api/admin/drivers/merge",async c=>{
     const db=c.env.DB,x=await c.req.json().catch(()=>null);

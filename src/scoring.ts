@@ -1,5 +1,5 @@
 import { championshipTotal } from "./domain";
-export type Group = {year:number; class_id:string; name:string; scores_counted:number; published:number; historical:number};
+export type Group = {year:number; class_id:string; name:string; scores_counted:number; published:number; historical:number; locked?:number; archived?:number};
 export type Round = {id:string; ordinal:number; label:string; event_id?:string|null};
 export type Entry = {id:string; driver_id?:string; name:string; kart_number:string; source_row:number|null; published_total:number|null; published_total_raw:string|null};
 export type Cell = {round_id:string; entry_id:string; points:number|null; raw:string};
