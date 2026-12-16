@@ -1,0 +1,75 @@
+/* Public motorsport theme only; admin retains the existing light UI. */
+.public-site{--ink:#0b0c0f;--panel:#17191e;--panel-raised:#202329;--edge:#373b43;--copy:#f4f4f2;--muted:#bfc2c8;--accent:#ff555b;--red:#b91f2a;--display:"Arial Black","Arial Narrow",Impact,system-ui,sans-serif;background:var(--ink);color:var(--copy);min-height:100vh;color-scheme:dark}
+.public-site header{position:relative;z-index:5;gap:24px;padding:20px max(24px,calc((100vw - 1320px)/2));background:#0c0d10;border-bottom:3px solid var(--red)}
+.site-shell .brand-icon{width:44px;height:44px;flex-shrink:0}
+.public-site .brand strong{font-family:var(--display);font-size:25px;font-weight:900;letter-spacing:-.045em}
+.public-site .brand small{font-weight:750;letter-spacing:.22em;color:#d3d5d9}
+.public-site nav{gap:clamp(12px,1.7vw,28px)}
+.public-site nav a{color:#e5e5e5;font-weight:800;letter-spacing:.07em;text-transform:uppercase;font-size:13px;padding:9px 0;position:relative}
+.public-site nav a[aria-current]{color:#fff}.public-site nav a[aria-current]::after{content:"";height:3px;background:var(--accent);position:absolute;inset:auto 0 1px}
+.public-site a{color:var(--accent)}.public-site a.brand,.public-site nav a,.public-site a.primary,.public-site .header-cta,.public-site .photo-link,.public-site .secondary{color:#fff}
+.public-site .header-cta,.public-site .primary{background:var(--red);border:1px solid var(--red);border-radius:3px;color:white;font-size:14px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;padding:13px 20px}
+.public-site .header-cta:hover,.public-site .primary:hover{background:#d12732;text-decoration:none}
+.public-site :is(a,button,input,select):focus-visible{outline:3px solid #ffcf6c;outline-offset:4px}
+.public-site section{max-width:1320px;padding:clamp(32px,5vw,72px) 28px}
+.public-site h1,.public-site h2{font-family:var(--display);font-weight:900;letter-spacing:-.045em;text-transform:uppercase;line-height:1.05}
+.public-site h2{font-size:clamp(26px,4vw,44px);margin:8px 0 20px}.public-site h3{font-weight:800}
+.public-site .eyebrow{color:var(--accent);font-size:12px;letter-spacing:.22em;font-weight:900;margin:0 0 14px}
+.public-site .racing-hero{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;min-height:clamp(280px,35vw,430px);background-color:#22252b;background-position:center 46%;background-size:cover;border-bottom:4px solid var(--red)}
+.public-site .racing-hero-home{min-height:clamp(520px,72svh,780px)}
+.public-site .racing-hero-inner{width:min(100%,1320px);margin:auto;padding:clamp(48px,8vw,110px) 28px;position:relative;z-index:1}
+.public-site .racing-hero h1{font-size:clamp(44px,7.5vw,112px);max-width:1050px;line-height:.95;letter-spacing:-.065em;margin:12px 0 24px;color:#fff;text-shadow:0 2px 18px #0008;overflow-wrap:anywhere}
+.public-site .racing-hero-home h1{font-size:clamp(48px,9vw,132px)}.public-site .racing-hero h1 span{color:#ff565d}
+.public-site .hero-description{max-width:620px;font-size:clamp(17px,2vw,22px);line-height:1.55;color:#f0f0f2;margin:0 0 26px}
+.public-site .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+.public-site .hero-actions a{display:inline-flex;align-items:center;gap:20px;padding:16px 25px;font-weight:850;text-transform:uppercase;letter-spacing:.07em;border-radius:3px}
+.public-site .secondary{background:#0c0e12b8;border:1px solid #aaa;color:#fff}
+.public-site .secondary:hover{background:#252930;text-decoration:none}
+.public-site .hero-stripe{position:absolute;right:-25px;bottom:0;width:clamp(90px,18vw,260px);height:10px;background:repeating-linear-gradient(135deg,#d72532 0 12px,#111318 12px 24px);transform:skewX(-18deg)}
+.public-site .track-facts{background:#14161a;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px max(20px,calc((100vw - 1264px)/2));gap:0}
+.public-site .track-facts>div{text-align:center;padding:9px 12px;border-right:1px solid var(--edge)}.public-site .track-facts>div:last-child{border-right:0}
+.public-site .track-facts strong{display:block;font-family:var(--display);font-size:clamp(15px,2.5vw,29px);font-weight:900;line-height:1.15}
+.public-site .track-facts span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.public-site .home-section+.home-section{padding-top:8px}
+.public-site .text-action{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.07em}
+.public-site .photo-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.public-site .hub-photo-links{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.public-site .photo-link{min-height:300px;background-color:#22252a;background-size:cover;background-position:center;display:flex;align-items:flex-end;border:1px solid var(--edge);border-bottom:3px solid var(--red);padding:26px;position:relative;overflow:hidden;border-radius:4px;transition:transform .2s,border-color .2s}
+.public-site .photo-link:hover{transform:translateY(-3px);border-color:var(--accent);text-decoration:none}
+.public-site .photo-link h2{font-size:clamp(24px,3vw,40px);margin:0 0 12px;text-shadow:0 1px 8px #000}
+.public-site .photo-link p{color:#eee;max-width:420px;font-size:15px}.public-site .photo-link-action{font-size:13px;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#ff777d}
+.public-site .full-width-cta{background:linear-gradient(110deg,#191b20 10%,#282c33 65%,#6d141e 100%);border-top:1px solid var(--edge);border-bottom:3px solid var(--red)}
+.public-site .full-width-cta section{padding-top:55px;padding-bottom:55px}.public-site .full-width-cta p{color:#e7e8ea}
+.public-site :is(.event,.content-card,.content-photo,.cards a,aside,.schedule-empty){background:var(--panel);border-color:var(--edge);color:var(--copy);border-radius:4px}
+.public-site .event{border-left-color:var(--event,#777);padding:20px;margin:12px 0;gap:20px}.public-site .event-date{font-size:16px;color:white;min-width:125px}
+.public-site .event-year,.public-site .muted,.public-site .tag,.public-site .class-specs dt,.public-site .content-breadcrumb,.public-site .content-intro,.public-site .cards p{color:var(--muted)}
+.public-site .tag{letter-spacing:.06em}.public-site .content-metric{color:#ff7278}.public-site .content-card h2{font-size:clamp(20px,2.5vw,28px)}
+.public-site .content-note{background:#302718;color:#ffe4b3;border-left-color:#e7a947}
+.public-site .content-subnav{border-color:var(--edge);margin-bottom:28px}
+.public-site .content-subnav a{background:var(--panel);border-color:var(--edge);color:var(--copy);border-radius:3px}
+.public-site .content-subnav a.active{background:var(--red);border-color:var(--red)}
+.public-site :is(button,select,input,textarea){background:var(--panel-raised);color:var(--copy);border-color:#565c65;border-radius:4px;min-height:44px}
+.public-site .schedule-view-toggle{background:var(--panel);border-color:var(--edge);border-radius:4px}
+.public-site .schedule-view-toggle button.primary,.public-site button.primary{background:var(--red);border-color:var(--red);color:#fff}
+.public-site .schedule-view-toggle button:not(.primary){background:transparent}
+.public-site .schedule-filters label{color:#d9dce0}
+.public-site .schedule-heading{font-size:clamp(24px,3vw,36px);margin:0}
+.public-site .day{background:var(--panel);border-color:var(--edge)}.public-site .weekday{color:var(--muted)}
+.public-site .results-scroll{background:var(--panel);border-color:var(--edge);border-radius:4px}
+.public-site .results-table th{background:#252a31;color:white;border-bottom-color:#535963}
+.public-site .results-table td{border-bottom-color:var(--edge)}
+.public-site .results-table tr:nth-child(even){background:#1d2026}
+.public-site .results-table .dropped{background:#262930;color:#b2b6be}
+.public-site .results-table td:last-child strong{color:#ff7b81}
+.public-site .photo-gallery a{background:#15171a;border-color:var(--edge)}.public-site .photo-gallery a:hover{border-color:var(--accent)}
+.site-shell .footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;max-width:1264px;margin:auto}
+.public-site footer{background:#08090b;border-top:1px solid var(--edge);padding:35px 28px;color:var(--muted)}.public-site footer strong{color:white;font-weight:800;text-transform:uppercase}
+.admin-site{min-height:100vh}
+@media(max-width:1050px){.public-site header{gap:14px}.public-site .header-cta{display:none}.public-site nav{gap:15px}.public-site .photo-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.public-site header{padding:14px 16px;gap:10px}.public-site .brand strong{font-size:23px}.public-site .brand-icon{width:38px;height:38px}.public-site nav{width:100%;gap:9px 18px}.public-site nav a{font-size:12px}.public-site section,.public-site .racing-hero-inner{padding-left:18px;padding-right:18px}.public-site .racing-hero-home{min-height:520px}.public-site .racing-hero{background-position:60% center}.public-site .racing-hero h1{letter-spacing:-.055em}.public-site .hero-actions a{padding:13px 16px;font-size:13px}.public-site .track-facts{padding:13px 6px}.public-site .track-facts>div{padding:8px 5px}.public-site .track-facts span{font-size:11px}.public-site .photo-links,.public-site .hub-photo-links{grid-template-columns:1fr}.public-site .photo-link{min-height:245px;padding:20px}.public-site .event{padding:14px;gap:12px}.public-site .event-date{min-width:70px;font-size:13px}.public-site .public-results .controls{width:100%;flex-wrap:wrap}.public-site .public-results select{max-width:100%;min-width:0}.public-site .content-card{padding:16px}}
+@media(prefers-reduced-motion:reduce){.public-site .photo-link{transition:none}.public-site .photo-link:hover{transform:none}}
+
+.public-site .info-group+.info-group{margin-top:48px;padding-top:30px;border-top:1px solid var(--edge)}.public-site .info-group .photo-links{margin-top:20px}
+
+/* Contact: direct actions, equal-height cards and readable contact details. */
+.public-site .contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0 42px}.public-site .contact-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:28px;background:var(--panel);border:1px solid var(--edge);border-top:3px solid var(--red);border-radius:4px}.public-site .contact-icon{width:32px;height:32px;color:var(--accent);margin-bottom:16px}.public-site .contact-card h3{font-size:24px;font-weight:900;text-transform:uppercase;letter-spacing:-.025em;margin:0 0 10px}.public-site .contact-card p{color:var(--muted);margin:0 0 18px}.public-site .contact-detail{display:block;font-size:clamp(16px,1.8vw,20px);font-style:normal;font-weight:750;line-height:1.45;overflow-wrap:anywhere;color:var(--copy);margin:0 0 24px}.public-site .contact-card .primary{margin-top:auto}.public-site .contact-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding-top:30px;border-top:1px solid var(--edge)}.public-site .contact-bottom>div{padding:26px;background:var(--panel);border:1px solid var(--edge);border-radius:4px}.public-site .contact-bottom h2{font-size:clamp(23px,3vw,34px)}.public-site .contact-bottom p:not(.eyebrow){color:var(--muted)}.public-site .contact-bottom .secondary{display:inline-block;font-weight:750;text-transform:uppercase;letter-spacing:.05em;border-radius:3px;padding:12px 18px}@media(max-width:850px){.public-site .contact-grid{grid-template-columns:1fr}.public-site .contact-bottom{grid-template-columns:1fr}.public-site .contact-card{padding:22px}}
