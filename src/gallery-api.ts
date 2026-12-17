@@ -46,7 +46,7 @@ export function registerGallery(app:App) {
     app.get(prefix+"/albums/:id",async c=>{
       const db=c.env.DB;
       if(!db) return c.json({error:"Database not configured"},503);
-      const album=await db.prepare(albumSelect+" WHERE a.id=?"+(admin?"":" AND a.published=1")).bind(c.req.param("id")).first<Album>();
+      const album=await db.prepare(albumSelect+" WHERE a.id=?"+(admin?"":" AND a.published=1")).bind(c.req.param("id")??"").first<Album>();
       if(!album) return c.json({error:"Album not found"},404);
       const photos=await db.prepare("SELECT id,album_id,caption,position FROM album_photos WHERE album_id=? ORDER BY position,id").bind(album.id).all<AlbumPhoto>();
       return c.json({album,photos:photos.results});
@@ -55,7 +55,7 @@ export function registerGallery(app:App) {
       const db=c.env.DB,bucket=c.env.MEDIA,variant=c.req.param("variant");
       if(!db||!bucket) return c.json({error:"Gallery storage not configured"},503);
       if(variant!=="thumb"&&variant!=="display"&&!(admin&&variant==="original")) return c.json({error:"Not found"},404);
-      const photo=await db.prepare("SELECT p.id,p.original_type FROM album_photos p JOIN photo_albums a ON a.id=p.album_id WHERE p.id=?"+(admin?"":" AND a.published=1")).bind(c.req.param("id")).first<{id:string;original_type:string}>();
+      const photo=await db.prepare("SELECT p.id,p.original_type FROM album_photos p JOIN photo_albums a ON a.id=p.album_id WHERE p.id=?"+(admin?"":" AND a.published=1")).bind(c.req.param("id")??"").first<{id:string;original_type:string}>();
       if(!photo) return c.json({error:"Not found"},404);
       const object=await bucket.get(key(photo.id,variant));
       if(!object) return c.json({error:"Not found"},404);
