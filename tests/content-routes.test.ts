@@ -1,9 +1,10 @@
 import {describe,expect,it} from "vitest";
-import {contentLinks,contentPath,mediaUrl} from "../src/content-routes";
+import {contentLinks,contentPath,infoGroups,mediaUrl} from "../src/content-routes";
 import manifest from "../src/legacy-assets.json";
 describe("native content migration",()=>{
  it("maps the six Info pages and preserves legacy Directions URLs",()=>{
   expect(contentLinks).toHaveLength(6);
+  expect(infoGroups.map(g=>g.id)).toEqual(["racing","forms","media"]);
   expect(new Set(contentLinks.map(p=>p.path)).size).toBe(6);
   for(const p of contentLinks){expect(contentPath(p.legacy)).toBe(p.path);expect(p.path.startsWith("/info/")).toBe(true);expect(contentPath(p.path)).toBe(p.path)}
   expect(contentPath("/racing")).toBe("/info");

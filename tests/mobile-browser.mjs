@@ -16,7 +16,7 @@ const rounds=Array.from({length:14},(_,i)=>({id:"round-"+i,ordinal:i,label:"Race
 const entries=Array.from({length:4},(_,i)=>({id:"entry-"+i,driver_id:"driver-"+i,name:"Example Long Driver Name "+(i+1),kart_number:String(i+10),source_row:null,published_total:null,published_total_raw:null,total:200-i,calculated:200-i,rank:i+1,dropped:[],scores:{"round-0":{round_id:"round-0",entry_id:"entry-"+i,points:200-i,raw:String(200-i)}}}));
 const directory=entries.map(e=>({id:e.driver_id,name:e.name,entries:1,last_year:year,aliases:[]}));
 const event={id:"race-a",date:today,type:"points",title:"Championship race with a long descriptive name",status:"scheduled",start_time:"12:00",end_time:null,notes:"A longer description for the race day.",points_multiplier:1};
-const events=[event,...Array.from({length:12},(_,i)=>({...event,id:"race-"+(i+1),date:year+"-"+String(i%12+1).padStart(2,"0")+"-15",title:"Race "+(i+2)}))];
+const events=[event,...["wmkc","non_points","practice"].map(type=>({...event,id:"fixture-"+type,type,title:"Example "+type})),...Array.from({length:12},(_,i)=>({...event,id:"race-"+(i+1),date:year+"-"+String(i%12+1).padStart(2,"0")+"-15",title:"Race "+(i+2)}))];
 const rules={basePoints:[200,175,155,140,130,120,110,100,90,80,75,70,65,60,55,50,45],entryBonus:1};
 const pages=["/","/schedule","/results","/info","/info/classes","/info/school","/info/forms","/info/motorcycles","/info/layout","/info/directions","/info/photos","/info/videos","/contact"];
 let browser;
@@ -73,17 +73,49 @@ try{
    }
    if(path==="/schedule"){
     await visible(page.locator(".public-schedule .events"));
+    for(const [type,color] of [["points","rgb(199, 43, 48)"],["wmkc","rgb(21, 128, 61)"],["non_points","rgb(250, 204, 21)"],["practice","rgb(37, 99, 235)"]]){
+     const item=page.locator(".public-schedule .event."+type).first();await visible(item);
+     assert.equal(await item.evaluate(el=>globalThis.getComputedStyle(el).borderLeftColor),color);
+     assert.equal(await page.locator(".schedule-legend-item."+type+" .event-swatch").evaluate(el=>globalThis.getComputedStyle(el).backgroundColor),color);
+    }
     await visible(page.locator(".race-day-schedule"));
     assert.equal(await page.locator(".race-day-card").count(),2);
     assert.equal(await page.locator(".race-day-timeline li").count(),6);
     assert.equal(await page.locator(".race-day-start strong").textContent(),"Racing begins");
     await checkWidth(page,width+" race day timetable");
-    await page.getByRole("button",{name:"Calendar view"}).click();
-    await visible(page.locator(".public-calendar"));
-    if(width<=650)await visible(page.locator(".calendar-month-agenda"));
+    // Wait for the single-year request triggered by the view switch, then for React to render its data.
+    await Promise.all([
+     page.waitForResponse(response=>response.url()===base+"/api/events?year="+year&&response.ok()),
+     page.getByRole("button",{name:"Calendar view"}).click()
+    ]);
+    await page.waitForFunction(()=>{
+     const el=globalThis.document.querySelector(".public-calendar .calendar-event.non_points");
+     return el?.isConnected;
+    });
+    if(width<=650){
+     await visible(page.locator(".calendar-month-agenda .event.non_points"));
+     await page.waitForFunction(()=>{
+      const dots=[...globalThis.document.querySelectorAll(".public-calendar .mixed-event-count .event-swatch")];
+      const expected={points:"rgb(199, 43, 48)",wmkc:"rgb(21, 128, 61)",non_points:"rgb(250, 204, 21)",practice:"rgb(37, 99, 235)"};
+      return dots.length===4&&Object.entries(expected).every(([type,color])=>dots.some(el=>el.classList.contains(type)&&globalThis.getComputedStyle(el).backgroundColor===color));
+     },undefined,{timeout:10000});
+    }else{
+     await page.waitForFunction(()=>{
+      const el=globalThis.document.querySelector(".public-calendar .calendar-event.non_points");
+      return el?.isConnected&&globalThis.getComputedStyle(el).color==="rgb(21, 25, 31)"&&globalThis.getComputedStyle(el).backgroundColor==="rgb(250, 204, 21)";
+     },undefined,{timeout:10000});
+    }
     await checkWidth(page,width+" schedule calendar");
    }
-   if(path==="/info"){assert.equal(await page.locator("#racing .photo-link").count(),4);assert.equal(await page.locator(".info-hub .info-group").count(),3);await visible(page.locator("#forms"));await visible(page.locator("#media"));assert.equal(await page.locator("#forms a").count(),1);assert.equal(await page.locator("#media .photo-link").count(),1);}
+   if(path==="/info"||path.startsWith("/info/")&&path!=="/info/directions"){
+    const nav=page.locator(".info-navigation");await visible(nav);
+    assert.equal(await nav.locator(".info-nav-group").count(),3);
+    assert.equal(await nav.locator(".info-nav-racing a").count(),4);
+    assert.equal(await nav.locator('a[aria-current="page"]').count(),1);
+    const active=path==="/info"?"/info/classes":path==="/info/videos"?"/info/photos":path;
+    assert.equal(await nav.locator('a[aria-current="page"]').getAttribute("href"),active);
+    if(path==="/info"){await visible(page.locator(".racing-class-grid .content-card").first());await nav.getByRole("link",{name:"Racing school"}).click();await visible(page.locator(".info-detail-heading h2"));assert.equal(await page.locator(".info-detail-heading h2").textContent(),"Racing school");assert.equal(await page.locator('.info-navigation a[aria-current="page"]').getAttribute("href"),"/info/school");}
+   }
    if(path==="/info"||path==="/info/forms")assert.equal(await page.getByText("2019 schedule",{exact:false}).count(),0);
    if(path==="/contact"||path==="/info/directions"){await visible(page.locator("#directions"));assert.equal(await page.locator(".direction-city").count(),5);await page.locator(".direction-city summary").first().click();await checkWidth(page,width+" expanded directions");}
    if(path==="/info/classes")await visible(page.locator(".racing-class-grid .content-card").first());
@@ -101,6 +133,7 @@ try{
   await page.goto(base+"/admin",{waitUntil:"domcontentloaded"});
   await visible(page.locator(".admin-calendar"));
   await checkWidth(page,width+" admin schedule");
+  assert.equal(await page.locator(".owner-admin .schedule-legend-item.points .event-swatch").evaluate(el=>globalThis.getComputedStyle(el).backgroundColor),"rgb(199, 43, 48)");
   await page.locator(".admin-day").first().click();
   await visible(page.locator("dialog.event-popup[open]"));
   await checkWidth(page,width+" event dialog");

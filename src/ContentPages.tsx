@@ -1,7 +1,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {ManagedGallery} from "./Gallery";
-import {contentLinks,mediaUrl,type InfoGroup} from "./content-routes";
-import {PublicHero,PhotoLink} from "./PublicHero";
+import {contentLinks,infoGroups,mediaUrl,type InfoGroup} from "./content-routes";
+import {PublicHero} from "./PublicHero";
 import {pageImage} from "./public-design";
 import manifest from "./legacy-assets.json";
 import {defaultClassYear,hasClassSpecs,type RacingClass} from "./class-specs";
@@ -25,7 +25,7 @@ const directions=[
 ];
 function Page({group,title,description,children}:{group:InfoGroup;title:string;description:string;children:ReactNode}){
  const page=contentLinks.find(p=>p.title===title&&p.group===group);
- return <><PublicHero title={title} kicker={group==="racing"?"GET RACING":group==="forms"?"RACE DOCUMENTS":"ELKT MEDIA"} description={description} image={pageImage(page?.path??"/"+group)}/><section className="content-page"><div className="content-breadcrumb"><a href="/info">Info</a><span aria-hidden="true"> / </span><span>{title}</span></div><div className="content-subnav" aria-label="Information pages">{contentLinks.map(p=><a key={p.path} className={p.title===title?"active":""} aria-current={p.title===title?"page":undefined} href={p.path}>{p.title}</a>)}</div>{children}</section></>;
+ return <><div className="info-hero"><PublicHero title="Track & racing info" kicker="EAST LANSING KART TRACK" image={pageImage("/info")}/></div><section className="content-page info-shell"><div className="info-navigation" role="navigation" aria-label="Information pages">{infoGroups.map(g=><div className={"info-nav-group info-nav-"+g.id} key={g.id}><span className="info-nav-label">{g.label}</span><div className="info-nav-links">{contentLinks.filter(p=>p.group===g.id).map(p=><a key={p.path} href={p.path} aria-current={page?.path===p.path?"page":undefined}>{p.title}</a>)}</div></div>)}</div><div className="info-detail"><div className="info-detail-heading"><h2>{title}</h2><p>{description}</p></div>{children}</div></section></>;
 }
 function InfoCard({children}:{children:ReactNode}){return <div className="content-card">{children}</div>}
 function Photo({path,alt,caption}:{path:string;alt:string;caption?:string}){return <figure className="content-photo"><a href={mediaUrl(path)}><img src={mediaUrl(path)} alt={alt} loading="lazy"/></a>{caption&&<figcaption>{caption}</figcaption>}</figure>}
@@ -56,7 +56,7 @@ function Contact(){
 }
 export function ContentPage({path}:{path:string}){
  switch(path){
- case "/info":return <><PublicHero title="Track & racing info" kicker="EAST LANSING KART TRACK" description="Everything you need to get racing, prepare for race day and explore the track." image={pageImage(path)}/><section className="content-page info-hub">{([{group:"racing",title:"Racing information",kicker:"GET RACING"},{group:"forms",title:"Forms",kicker:"RACE DOCUMENTS"},{group:"media",title:"Gallery",kicker:"PHOTOS"}] as const).map(({group,title,kicker})=><div className="info-group" id={group} key={group}><p className="eyebrow">{kicker}</p><h2>{title}</h2>{group==="forms"?<ConsentForm/>:<div className="photo-links hub-photo-links">{contentLinks.filter(p=>p.group===group).map(p=><PhotoLink key={p.path} href={p.path} title={p.title} description={p.description} image={pageImage(p.path)}/>)}</div>}</div>)}</section></>;
+ case "/info":
  case "/info/classes":return <RacingClasses/>;
  case "/info/school":return <RacingSchool/>;
  case "/info/forms":return <Forms/>;
