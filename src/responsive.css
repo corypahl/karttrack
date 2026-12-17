@@ -138,3 +138,6 @@
  .owner-admin .entry-mode-controls{grid-template-columns:minmax(0,1fr)}
  .owner-admin .finish-row{padding:9px;gap:8px}
 }
+
+/* Shared class directory and specification editor. */
+.owner-admin .class-list-label{min-width:0;flex:1 1 160px;overflow-wrap:anywhere}.owner-admin .class-list-label small{display:block;margin-top:4px;font-size:12px}.owner-admin .class-spec-fields{display:grid;gap:12px;min-width:0}.owner-admin .class-spec-fields textarea{min-height:105px;resize:vertical}.public-site .class-season-heading{margin:20px 0}.public-site .class-season-heading label{min-width:130px}.public-site .class-season-heading select{width:100%}.public-site .class-spec-pair{display:contents}.public-site .class-engine-weights{padding-left:20px;overflow-wrap:anywhere;line-height:1.65}.public-site .racing-class-grid h3{margin-top:18px}.public-site .class-requirements{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.public-site .class-season-heading label{width:100%}.owner-admin .class-list-label{flex:1 1 100%}}

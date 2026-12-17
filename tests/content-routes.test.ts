@@ -2,11 +2,18 @@ import {describe,expect,it} from "vitest";
 import {contentLinks,contentPath,mediaUrl} from "../src/content-routes";
 import manifest from "../src/legacy-assets.json";
 describe("native content migration",()=>{
- it("maps all eight legacy page URLs to distinct native destinations",()=>{
-  expect(contentLinks).toHaveLength(8);
-  expect(new Set(contentLinks.map(p=>p.path)).size).toBe(8);
-  for(const p of contentLinks){expect(contentPath(p.legacy)).toBe(p.path);expect(p.path.startsWith("/info/")).toBe(true);expect(contentPath("/"+p.group+p.path.slice("/info".length))).toBe(p.path)}
+ it("maps the seven Info pages and preserves legacy Directions URLs",()=>{
+  expect(contentLinks).toHaveLength(7);
+  expect(new Set(contentLinks.map(p=>p.path)).size).toBe(7);
+  for(const p of contentLinks){expect(contentPath(p.legacy)).toBe(p.path);expect(p.path.startsWith("/info/")).toBe(true);expect(contentPath(p.path)).toBe(p.path)}
   expect(contentPath("/racing")).toBe("/info");
+  for(const path of ["/directions.html","/info/directions","/track/directions"])expect(contentPath(path)).toBe("/contact");
+  expect(contentPath("/racing/forms")).toBe("/info/forms");
+  expect(contentPath("/track/photos")).toBe("/info/photos");
+  expect(contentPath("/track/videos")).toBe("/info/videos");
+  expect(contentLinks.filter(p=>p.group==="racing").map(p=>p.path)).toEqual(["/info/classes","/info/school","/info/motorcycles","/info/layout"]);
+  expect(contentLinks.filter(p=>p.group==="forms").map(p=>p.path)).toEqual(["/info/forms"]);
+  expect(contentLinks.filter(p=>p.group==="media").map(p=>p.path)).toEqual(["/info/photos","/info/videos"]);
   expect(contentPath("/track")).toBe("/info");
   expect(contentPath("/photo6.html")).toBe("/info/photos");
   expect(contentPath("/track2.html")).toBe("/info/layout");
