@@ -5,7 +5,7 @@ export const contentLinks=[
  {group:"racing",path:"/info/school",title:"Racing school",description:"Personalized driving lessons and chassis setup.",legacy:"/school.html"},
  {group:"forms",path:"/info/forms",title:"Forms",description:"Download the parental consent form.",legacy:"/forms.html"},
  {group:"racing",path:"/info/motorcycles",title:"Motorcycles",description:"Open practice, rider gear and technical requirements.",legacy:"/motorcycles.html"},
- {group:"track",path:"/info/layout",title:"Track layout",description:"Circuit diagrams, aerial view and starting gear ratios.",legacy:"/track.html"},
+ {group:"racing",path:"/info/layout",title:"Track layout",description:"Circuit diagrams, aerial view and starting gear ratios.",legacy:"/track.html"},
  {group:"media",path:"/info/photos",title:"Photos",description:"Banquet of Champions and historical racing galleries.",legacy:"/photogallery.html"},
  {group:"media",path:"/info/videos",title:"Videos",description:"A lap around ELKT and archived promotional videos.",legacy:"/video.html"},
 ] as const;

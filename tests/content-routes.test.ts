@@ -11,6 +11,7 @@ describe("native content migration",()=>{
   expect(contentPath("/racing/forms")).toBe("/info/forms");
   expect(contentPath("/track/photos")).toBe("/info/photos");
   expect(contentPath("/track/videos")).toBe("/info/videos");
+  expect(contentLinks.filter(p=>p.group==="racing").map(p=>p.path)).toEqual(["/info/classes","/info/school","/info/motorcycles","/info/layout"]);
   expect(contentLinks.filter(p=>p.group==="forms").map(p=>p.path)).toEqual(["/info/forms"]);
   expect(contentLinks.filter(p=>p.group==="media").map(p=>p.path)).toEqual(["/info/photos","/info/videos"]);
   expect(contentPath("/track")).toBe("/info");
