@@ -86,7 +86,14 @@ try{
     await page.getByRole("button",{name:"Calendar view"}).click();
     await visible(page.locator(".public-calendar"));
     if(width<=650){await visible(page.locator(".calendar-month-agenda"));assert.equal(await page.locator(".public-calendar .mixed-event-count .event-swatch").count(),4);}
-    else assert.equal(await page.locator(".public-calendar .calendar-event.non_points").first().evaluate(el=>globalThis.getComputedStyle(el).color),"rgb(21, 25, 31)");
+    else {
+     // Calendar switches from upcoming multi-year data to a single-year request.
+     // Re-query the attached event on every poll so a replaced node cannot yield an empty computed style.
+     await page.waitForFunction(()=>{
+      const el=globalThis.document.querySelector(".public-calendar .calendar-event.non_points");
+      return el?.isConnected&&globalThis.getComputedStyle(el).color==="rgb(21, 25, 31)"&&globalThis.getComputedStyle(el).backgroundColor==="rgb(250, 204, 21)";
+     },undefined,{timeout:10000});
+    }
     await checkWidth(page,width+" schedule calendar");
    }
    if(path==="/info"||path.startsWith("/info/")&&path!=="/info/directions"){
