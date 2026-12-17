@@ -25,3 +25,6 @@ Import race records by season/class; reconcile every published total; add native
 The public and admin layouts support narrow phones, tablets and desktop. See `docs/mobile-checklist.md` for the responsive browser test and manual acceptance checklist.
 
 The Info Racing Classes directory and admin class editor use the same season-specific class registrations as Results. Apply migration 0008 before deploying the shared directory.
+
+## Photo gallery setup
+Create the private `karttrack-media` R2 bucket before deploying the gallery binding (see [gallery setup](docs/gallery.md)). Apply migration 0009 through the shared D1 migration workflow. Do not enable public R2 access.

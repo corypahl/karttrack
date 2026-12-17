@@ -1,4 +1,5 @@
 import Results from "./Results";
+import {GalleryAdmin} from "./Gallery";
 import {ContentPage} from "./ContentPages";
 import {contentPath} from "./content-routes";
 import {PublicHero,PhotoLink} from "./PublicHero";
@@ -59,7 +60,7 @@ function Admin(){
  const [revision,setRevision]=useState(0);
  useEffect(()=>{api<Session>("/api/admin/session").then(setSession).catch(()=>setError("Admin access is unavailable. Sign in through Cloudflare Access."))},[]);
  if(!session)return <section><h1>Admin</h1><p role="status">{error||"Verifying access…"}</p></section>;
- return <section className="owner-admin"><div className="admin-page-heading"><h1>KartTrack Admin</h1><p className="muted">Signed in as {session.email} · <a href="/cdn-cgi/access/logout">Sign out</a></p></div><div className="owner-tabs" aria-label="Admin sections">{["Schedule","Results","Racing Classes","Scoring"].map(t=><button key={t} className={tab===t?"primary":""} aria-pressed={tab===t} onClick={()=>{setTab(t);setRevision(r=>r+1)}}>{t}</button>)}</div><div hidden={tab!=="Results"}><OwnerResults refresh={revision} onDriverChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Schedule"}><CalendarAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Racing Classes"}><ClassesAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Scoring"}><ScoringAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div></section>;
+ return <section className="owner-admin"><div className="admin-page-heading"><h1>KartTrack Admin</h1><p className="muted">Signed in as {session.email} · <a href="/cdn-cgi/access/logout">Sign out</a></p></div><div className="owner-tabs" aria-label="Admin sections">{["Schedule","Results","Racing Classes","Scoring","Gallery"].map(t=><button key={t} className={tab===t?"primary":""} aria-pressed={tab===t} onClick={()=>{setTab(t);setRevision(r=>r+1)}}>{t}</button>)}</div><div hidden={tab!=="Results"}><OwnerResults refresh={revision} onDriverChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Schedule"}><CalendarAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Racing Classes"}><ClassesAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div><div hidden={tab!=="Scoring"}><ScoringAdmin refresh={revision} onChange={()=>setRevision(r=>r+1)}/></div>{tab==="Gallery"&&<GalleryAdmin/>}</section>;
 }
 function Home() {
  const {events,error,loading}=useEvents([currentYear,currentYear+1]);

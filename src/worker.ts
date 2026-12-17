@@ -1,9 +1,10 @@
 import { Hono } from "hono";
+import { registerGallery, type MediaBucket } from "./gallery-api";
 import { registerResults } from "./results-api";
 import { authenticate, type AccessConfig } from "./auth";
 import { validateEvent, type RaceEvent } from "./domain";
 type Statement = { bind(...values: (string | number | null)[]): Statement; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; first<T>(): Promise<T | null> };
-export type Bindings = AccessConfig & { APP_TIMEZONE: string; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
+export type Bindings = AccessConfig & { APP_TIMEZONE: string; MEDIA?: MediaBucket; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
 const app = new Hono<{ Bindings: Bindings; Variables: { email: string } }>();
 app.get("/api/health", c => c.json({ status: "ok", timezone: c.env.APP_TIMEZONE }));
 app.use("/api/admin/*", async (c, next) => {
@@ -56,6 +57,7 @@ app.delete("/api/admin/events/:id", async c=>{
   return c.json({ok:true});
 });
 registerResults(app);
+registerGallery(app);
 const adminPage = async (request: Request, env: Bindings) => {
   if (!await authenticate(request, env)) return new Response("Access denied", {status:403,headers:{"Cache-Control":"no-store"}});
   if (!env.ASSETS) return new Response("Assets unavailable",{status:503});
