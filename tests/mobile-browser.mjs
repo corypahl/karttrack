@@ -63,6 +63,14 @@ try{
   for(const path of pages){
    await page.goto(base+path,{waitUntil:"domcontentloaded"});
    await visible(page.locator("main h1").first());
+   if(path==="/"){
+    const brand=page.locator(".brand-icon");
+    await visible(brand);
+    assert.equal(await brand.getAttribute("src"),"/elkt-logo.webp");
+    await brand.evaluate(img=>img.decode());
+    assert.equal(await brand.evaluate(img=>img.naturalWidth),128);
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"),"/elkt-logo.webp");
+   }
    if(path==="/schedule"){
     await visible(page.locator(".public-schedule .events"));
     await visible(page.locator(".race-day-schedule"));
