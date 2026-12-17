@@ -83,12 +83,23 @@ try{
     assert.equal(await page.locator(".race-day-timeline li").count(),6);
     assert.equal(await page.locator(".race-day-start strong").textContent(),"Racing begins");
     await checkWidth(page,width+" race day timetable");
-    await page.getByRole("button",{name:"Calendar view"}).click();
-    await visible(page.locator(".public-calendar"));
-    if(width<=650){await visible(page.locator(".calendar-month-agenda"));assert.equal(await page.locator(".public-calendar .mixed-event-count .event-swatch").count(),4);}
-    else {
-     // Calendar switches from upcoming multi-year data to a single-year request.
-     // Re-query the attached event on every poll so a replaced node cannot yield an empty computed style.
+    // Wait for the single-year request triggered by the view switch, then for React to render its data.
+    await Promise.all([
+     page.waitForResponse(response=>response.url()===base+"/api/events?year="+year&&response.ok()),
+     page.getByRole("button",{name:"Calendar view"}).click()
+    ]);
+    await page.waitForFunction(()=>{
+     const el=globalThis.document.querySelector(".public-calendar .calendar-event.non_points");
+     return el?.isConnected;
+    });
+    if(width<=650){
+     await visible(page.locator(".calendar-month-agenda .event.non_points"));
+     await page.waitForFunction(()=>{
+      const dots=[...globalThis.document.querySelectorAll(".public-calendar .mixed-event-count .event-swatch")];
+      const expected={points:"rgb(199, 43, 48)",wmkc:"rgb(21, 128, 61)",non_points:"rgb(250, 204, 21)",practice:"rgb(37, 99, 235)"};
+      return dots.length===4&&Object.entries(expected).every(([type,color])=>dots.some(el=>el.classList.contains(type)&&globalThis.getComputedStyle(el).backgroundColor===color));
+     },undefined,{timeout:10000});
+    }else{
      await page.waitForFunction(()=>{
       const el=globalThis.document.querySelector(".public-calendar .calendar-event.non_points");
       return el?.isConnected&&globalThis.getComputedStyle(el).color==="rgb(21, 25, 31)"&&globalThis.getComputedStyle(el).backgroundColor==="rgb(250, 204, 21)";
