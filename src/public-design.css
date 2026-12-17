@@ -40,8 +40,8 @@
 .public-site .photo-link p{color:#eee;max-width:420px;font-size:15px}.public-site .photo-link-action{font-size:13px;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#ff777d}
 .public-site .full-width-cta{background:linear-gradient(110deg,#191b20 10%,#282c33 65%,#6d141e 100%);border-top:1px solid var(--edge);border-bottom:3px solid var(--red)}
 .public-site .full-width-cta section{padding-top:55px;padding-bottom:55px}.public-site .full-width-cta p{color:#e7e8ea}
-.public-site :is(.event,.content-card,.content-photo,.cards a,aside,.schedule-empty){background:var(--panel);border-color:var(--edge);color:var(--copy);border-radius:4px}
-.public-site .event{border-left-color:var(--event,#777);padding:20px;margin:12px 0;gap:20px}.public-site .event-date{font-size:16px;color:white;min-width:125px}
+.public-site :is(.content-card,.content-photo,.cards a,aside,.schedule-empty){background:var(--panel);border-color:var(--edge);color:var(--copy);border-radius:4px}
+.public-site .event{background:var(--panel);border:1px solid var(--edge);border-left:5px solid var(--event,#777);border-radius:4px;color:var(--copy);padding:20px;margin:12px 0;gap:20px}.public-site .event-date{font-size:16px;color:white;min-width:125px}
 .public-site .event-year,.public-site .muted,.public-site .tag,.public-site .class-specs dt,.public-site .content-breadcrumb,.public-site .content-intro,.public-site .cards p{color:var(--muted)}
 .public-site .tag{letter-spacing:.06em}.public-site .content-metric{color:#ff7278}.public-site .content-card h2{font-size:clamp(20px,2.5vw,28px)}
 .public-site .content-note{background:#302718;color:#ffe4b3;border-left-color:#e7a947}
