@@ -4,7 +4,7 @@ export const trackImages={race:"images/kart_spot1.jpg",track:"images/aerial1.jpg
 export function publicImage(path:string){return mediaUrl(path)}
 export function pageImage(path:string):string{
  path=contentPath(path);
- if(path.startsWith("/info/layout")||path.startsWith("/info/directions")||path==="/info"||path==="/contact")return trackImages.track;
+ if(path.startsWith("/info/layout")||path==="/info"||path==="/contact")return trackImages.track;
  if(path.startsWith("/info/school"))return trackImages.school;
  if(path.startsWith("/info/videos"))return trackImages.lap;
  if(path.startsWith("/info/photos"))return "Photo/IMG_5287.jpg";
