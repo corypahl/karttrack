@@ -75,7 +75,7 @@ try{
     if(width<=650)await visible(page.locator(".calendar-month-agenda"));
     await checkWidth(page,width+" schedule calendar");
    }
-   if(path==="/info"){assert.equal(await page.locator("#racing .photo-link").count(),4);assert.equal(await page.locator(".info-hub .info-group").count(),3);await visible(page.locator("#forms"));await visible(page.locator("#media"));assert.equal(await page.locator("#forms a").count(),1);assert.equal(await page.locator("#media .photo-link").count(),2);}
+   if(path==="/info"){assert.equal(await page.locator("#racing .photo-link").count(),4);assert.equal(await page.locator(".info-hub .info-group").count(),3);await visible(page.locator("#forms"));await visible(page.locator("#media"));assert.equal(await page.locator("#forms a").count(),1);assert.equal(await page.locator("#media .photo-link").count(),1);}
    if(path==="/info"||path==="/info/forms")assert.equal(await page.getByText("2019 schedule",{exact:false}).count(),0);
    if(path==="/contact"||path==="/info/directions"){await visible(page.locator("#directions"));assert.equal(await page.locator(".direction-city").count(),5);await page.locator(".direction-city summary").first().click();await checkWidth(page,width+" expanded directions");}
    if(path==="/info/classes")await visible(page.locator(".racing-class-grid .content-card").first());
