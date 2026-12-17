@@ -28,6 +28,7 @@ async function visible(locator){await locator.waitFor({state:"visible",timeout:1
 async function configure(page){
  await page.route("**/*",async route=>{
   const url=new URL(route.request().url());
+  if(url.origin==="https://www.facebook.com"&&url.pathname==="/plugins/page.php")return route.fulfill({status:200,contentType:"text/html",body:"<html><body>Mock Facebook timeline</body></html>"});
   if(url.origin!==base)return route.abort();
   const p=url.pathname;
   if(!p.startsWith("/api/"))return route.continue();
@@ -64,6 +65,16 @@ try{
    await page.goto(base+path,{waitUntil:"domcontentloaded"});
    await visible(page.locator("main h1").first());
    if(path==="/"){
+    const frame=page.locator(".facebook-frame");
+    await visible(frame);
+    const embed=new URL(await frame.getAttribute("src"));
+    assert.equal(embed.origin,"https://www.facebook.com");
+    assert.equal(embed.pathname,"/plugins/page.php");
+    assert.equal(embed.searchParams.get("href"),"https://www.facebook.com/profile.php?id=100063490541783");
+    assert.equal(embed.searchParams.get("tabs"),"timeline");
+    assert.ok(Number(embed.searchParams.get("width"))<=Math.min(500,width));
+    assert.equal(await page.locator(".facebook-intro .primary").getAttribute("href"),"https://www.facebook.com/profile.php?id=100063490541783");
+    assert.equal(await page.locator("footer a[href*='facebook.com']").count(),1);
     const brand=page.locator(".brand-icon");
     await visible(brand);
     assert.equal(await brand.getAttribute("src"),"/elkt-logo.webp");
