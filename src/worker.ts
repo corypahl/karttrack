@@ -1,12 +1,10 @@
 import { Hono } from "hono";
-import {facebookPageUrl,type FacebookConfig} from "./facebook";
-import {readFacebook,syncFacebook,facebookStatus} from "./facebook-cache";
 import { registerGallery, type MediaBucket } from "./gallery-api";
 import { registerResults } from "./results-api";
 import { authenticate, type AccessConfig } from "./auth";
 import { validateEvent, type RaceEvent } from "./domain";
 type Statement = { bind(...values: (string | number | null)[]): Statement; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; first<T>(): Promise<T | null> };
-export type Bindings = AccessConfig & FacebookConfig & { APP_TIMEZONE: string; MEDIA?: MediaBucket; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
+export type Bindings = AccessConfig & { APP_TIMEZONE: string; MEDIA?: MediaBucket; DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }; ASSETS?: { fetch(request: Request): Promise<Response> } };
 const app = new Hono<{ Bindings: Bindings; Variables: { email: string } }>();
 app.get("/api/health", c => c.json({ status: "ok", timezone: c.env.APP_TIMEZONE }));
 app.use("/api/admin/*", async (c, next) => {
@@ -58,12 +56,6 @@ app.delete("/api/admin/events/:id", async c=>{
   await db.batch([db.prepare("DELETE FROM events WHERE id=?").bind(id),db.prepare("INSERT INTO audit_log(actor,action,entity_id) VALUES(?,?,?)").bind(c.get("email"),"event.delete",id)]);
   return c.json({ok:true});
 });
-app.get("/api/facebook",async c=>{
- c.header("Cache-Control","no-store");
- const pageUrl=facebookPageUrl(c.env);
- try{return c.json({...await readFacebook(c.env),pageUrl})}catch{return c.json({posts:[],lastUpdated:null,stale:false,pageUrl})}
-});
-app.get("/api/admin/facebook/status",async c=>c.json(await facebookStatus(c.env)));
 registerResults(app);
 registerGallery(app);
 const adminPage = async (request: Request, env: Bindings) => {
@@ -76,4 +68,4 @@ const adminPage = async (request: Request, env: Bindings) => {
 app.get("/admin", c=>adminPage(c.req.raw,c.env));
 app.get("/admin/*", c=>adminPage(c.req.raw,c.env));
 app.notFound(c=>c.json({error:"Not found"},404));
-export default Object.assign(app,{scheduled:async (_controller:unknown,env:Bindings)=>{await syncFacebook(env)}});
+export default app;

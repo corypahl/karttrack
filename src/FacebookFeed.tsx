@@ -1,30 +1,40 @@
-import {useEffect,useState} from "react";
-import {fallbackFacebookUrl,facebookLink,type FacebookFeed} from "./facebook";
+import {useEffect,useRef,useState} from "react";
+import {facebookPageUrl,facebookEmbedUrl,facebookEmbedWidth} from "./facebook";
 
-type FeedResponse=FacebookFeed&{pageUrl:string};
 export function FacebookFollow({className}:{className?:string}){
- const [url,setUrl]=useState(fallbackFacebookUrl);
- useEffect(()=>{const controller=new AbortController();fetch("/api/facebook",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(data=>{if(data)setUrl(facebookLink(data.pageUrl)??fallbackFacebookUrl)}).catch(()=>{});return()=>controller.abort()},[]);
- return <a className={className} href={url} target="_blank" rel="noopener noreferrer">Follow us on Facebook ↗</a>;
+ return <a className={className} href={facebookPageUrl} target="_blank" rel="noopener noreferrer">Follow us on Facebook ↗</a>;
 }
+
 export function FacebookFeedSection(){
- const [feed,setFeed]=useState<FeedResponse|null>(null);
- const [loading,setLoading]=useState(true);
+ const container=useRef<HTMLDivElement>(null);
+ const [width,setWidth]=useState(0);
  useEffect(()=>{
-  const controller=new AbortController();
-  fetch("/api/facebook",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(data=>{if(!controller.signal.aborted)setFeed(data)}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});
-  return()=>controller.abort();
+  const element=container.current;
+  if(!element)return;
+  const resize=()=>setWidth(facebookEmbedWidth(element.clientWidth));
+  resize();
+  const observer=new ResizeObserver(resize);
+  observer.observe(element);
+  return()=>observer.disconnect();
  },[]);
- const url=facebookLink(feed?.pageUrl)??fallbackFacebookUrl;
- const posts=Array.isArray(feed?.posts)?feed.posts.slice(0,3):[];
  return <section className="home-section facebook-section" aria-labelledby="facebook-title">
   <p className="eyebrow">TRACK NEWS &amp; ANNOUNCEMENTS</p>
-  <div className="section-head"><h2 id="facebook-title">Latest from the Track</h2><a className="text-action" href={url} target="_blank" rel="noopener noreferrer">Follow us on Facebook ↗</a></div>
-  {posts.length?<><div className="facebook-grid">{posts.map(post=><article className="content-card facebook-post" key={post.id}>
-   {post.full_picture&&<img src={post.full_picture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>}
-   <div className="facebook-post-body"><div className="facebook-post-meta"><strong>East Lansing Kart Track</strong><time dateTime={post.created_time}>{new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeZone:"America/Detroit"}).format(new Date(post.created_time))}</time></div>
-   {post.message&&<p className="facebook-message">{post.message.length>320?post.message.slice(0,320).trimEnd()+"…":post.message}</p>}
-   <a className="text-action" href={post.permalink_url} target="_blank" rel="noopener noreferrer">View post on Facebook ↗</a></div>
-  </article>)}</div>{feed?.stale&&<p className="facebook-note">Showing the last available updates. Check Facebook directly for the latest announcements.</p>}</>:<div className="content-card facebook-empty"><p>{loading?"Loading track updates…":"Follow East Lansing Kart Track on Facebook for race announcements, weather updates and event reminders."}</p><a className="text-action" href={url} target="_blank" rel="noopener noreferrer">Visit Facebook ↗</a></div>}
+  <h2 id="facebook-title">Latest from the Track</h2>
+  <div className="facebook-layout">
+   <div className="content-card facebook-intro">
+    <p className="eyebrow">STAY CONNECTED</p>
+    <h3>Don't miss a lap.</h3>
+    <p>Follow East Lansing Kart Track for race announcements, weather updates, event reminders and photos.</p>
+    <FacebookFollow className="primary"/>
+    <div className="facebook-quick-links">
+     <a href="/info/photos">Explore our photo gallery →</a>
+     <a href="/schedule">View upcoming races →</a>
+    </div>
+    <p className="facebook-note">If the timeline is unavailable, visit our Facebook page directly for the latest updates.</p>
+   </div>
+   <div className="facebook-frame-wrap" ref={container}>
+    {width>=180&&<iframe key={width} className="facebook-frame" title="East Lansing Kart Track Facebook timeline" src={facebookEmbedUrl(width)} width={width} height={540} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; web-share"/>}
+   </div>
+  </div>
  </section>
 }

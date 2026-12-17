@@ -3,9 +3,3 @@
 ACCESS_ISSUER="https://YOUR-TEAM.cloudflareaccess.com"
 ACCESS_AUD=""
 ADMIN_ALLOWLIST=""
-
-# Optional Facebook Page integration. Never commit real tokens.
-FACEBOOK_PAGE_ID=""
-FACEBOOK_PAGE_ACCESS_TOKEN=""
-FACEBOOK_PAGE_URL=""
-FACEBOOK_GRAPH_VERSION="v27.0"

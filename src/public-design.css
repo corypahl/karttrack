@@ -95,14 +95,12 @@
 /* Info sections and consolidated contact directions. */
 .public-site .info-group#forms .content-card{max-width:620px;margin-bottom:0}.public-site .info-group#forms h3{font-size:22px;margin:10px 0}.public-site .contact-directions{margin-top:40px;padding-top:32px;border-top:1px solid var(--edge);scroll-margin-top:20px}.public-site .contact-directions .content-photo img{max-height:300px}.public-site .direction-city-list{display:grid;gap:10px}.public-site .direction-city{margin:0;padding:0}.public-site .direction-city summary{padding:14px 18px;cursor:pointer;min-height:48px;font-weight:750}.public-site .direction-city[open] summary{border-bottom:1px solid var(--edge)}.public-site .direction-city ol{margin:16px 20px;padding-left:22px}.public-site .direction-city>a{display:inline-block;margin:0 18px 16px}.public-site .direction-city summary:focus-visible{outline:3px solid #ffcf6c;outline-offset:2px}@media(max-width:650px){.public-site .info-group#forms .primary{display:block;text-align:center;min-height:44px}.public-site .contact-directions{margin-top:28px;padding-top:24px}}
 
-.public-site .facebook-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.public-site .facebook-post{padding:0;overflow:hidden;display:flex;flex-direction:column;min-width:0;margin:0}
-.public-site .facebook-post>img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
-.public-site .facebook-post>img[hidden]{display:none}
-.public-site .facebook-post-body{padding:20px;display:flex;flex-direction:column;flex:1;gap:12px;min-width:0}
-.public-site .facebook-post-meta{display:flex;flex-direction:column;gap:4px}
-.public-site .facebook-post-meta time,.public-site .facebook-note{color:var(--muted);font-size:13px}
-.public-site .facebook-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-.public-site .facebook-post-body .text-action{margin-top:auto}
-.public-site .facebook-empty{padding:20px}
-@media(max-width:750px){.public-site .facebook-grid{grid-template-columns:1fr}}
+.public-site .facebook-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:24px;align-items:start}
+.public-site .facebook-intro{padding:clamp(20px,4vw,40px);margin:0;min-width:0}
+.public-site .facebook-intro h3{font-size:clamp(24px,3vw,36px);line-height:1.15}
+.public-site .facebook-quick-links{display:grid;gap:14px;margin:24px 0;padding-top:24px;border-top:1px solid var(--edge)}
+.public-site .facebook-quick-links a{font-weight:750}
+.public-site .facebook-note{font-size:13px;color:var(--muted);margin-bottom:0}
+.public-site .facebook-frame-wrap{width:100%;max-width:500px;min-width:0;justify-self:center;min-height:540px}
+.public-site .facebook-frame{display:block;max-width:100%;border:0;background:#fff;border-radius:4px}
+@media(max-width:800px){.public-site .facebook-layout{grid-template-columns:minmax(0,1fr)}}
