@@ -29,6 +29,7 @@
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "karttrack-media" }
   ],
+  "triggers": { "crons": ["*/15 * * * *"] },
   "observability": {
     "logs": {
       "enabled": true

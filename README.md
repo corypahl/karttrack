@@ -28,3 +28,6 @@ The Info Racing Classes directory and admin class editor use the same season-spe
 
 ## Photo gallery setup
 Create the private `karttrack-media` R2 bucket before deploying the gallery binding (see [gallery setup](docs/gallery.md)). Apply migration 0009 through the shared D1 migration workflow. Do not enable public R2 access.
+
+## Facebook feed
+The homepage includes Latest from the Track with a Facebook link fallback. Apply migration 0010 through the shared migration workflow and follow [Facebook configuration](docs/facebook.md) to enable scheduled Page updates. The feed remains disabled until authorized credentials are configured.

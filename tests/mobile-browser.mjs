@@ -36,6 +36,7 @@ async function configure(page){
   if(method==="POST"&&/\/entries$/.test(p))data={id:"new-entry",driver_id:"new-driver",name:"Mobile Test Driver",kart_number:"77"};
   else if(method!=="GET")return route.fulfill({status:403,json:{error:"Only mocked registration is allowed"}});
   else if(p==="/api/admin/session")data={email:"owner@example.test"};
+  else if(p==="/api/facebook")data={posts:Array.from({length:3},(_,i)=>({id:String(i),message:"Fixture race update "+i,created_time:today+"T12:00:00Z",permalink_url:"https://www.facebook.com/123/posts/"+i,full_picture:null})),lastUpdated:today+"T12:00:00Z",stale:false,pageUrl:"https://www.facebook.com/123"};
   else if(p==="/api/seasons")data=[year,year-1];
   else if(p==="/api/events")data=Number(url.searchParams.get("year"))===year?events:[];
   else if(p==="/api/results"||p==="/api/admin/results")data=[group,historical];
@@ -64,6 +65,10 @@ try{
    await page.goto(base+path,{waitUntil:"domcontentloaded"});
    await visible(page.locator("main h1").first());
    if(path==="/"){
+    await visible(page.locator(".facebook-post").first());
+    assert.equal(await page.locator(".facebook-post").count(),3);
+    assert.equal(await page.locator(".facebook-section h2").textContent(),"Latest from the Track");
+    assert.equal(await page.locator(".facebook-post .text-action").first().getAttribute("href"),"https://www.facebook.com/123/posts/0");
     const brand=page.locator(".brand-icon");
     await visible(brand);
     assert.equal(await brand.getAttribute("src"),"/elkt-logo.webp");
